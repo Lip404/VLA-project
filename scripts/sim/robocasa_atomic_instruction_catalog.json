@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "description": "Canonical RoboCasa atomic instruction catalog for GR00T instruction alignment. Maps atomic task names to the official task-description strings the frozen N1.5 checkpoint was conditioned on. Used later to translate free-form System2 subtask sentences into official phrasing before they reach the policy.",
+  "embodiment_tag": "new_embodiment",
+  "data_config": "panda_omron",
+  "source": "robocasa.utils.dataset_registry TARGET_TASKS.atomic_seen (18 tasks)",
+  "instruction_key": "annotation.human.task_description",
+  "note": "canonical_instruction is null until captured on the card: reset each task through the gym wrapper and read obs[annotation.human.task_description]. Only PickPlaceCounterToCabinet is filled from the verified field-notes run; do not invent instruction strings.",
+  "atomic_seen": [
+    {
+      "task_name": "CloseBlenderLid",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "CloseFridge",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "CloseToasterOvenDoor",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "CoffeeSetupMug",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "NavigateKitchen",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "OpenCabinet",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "OpenDrawer",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "OpenStandMixerHead",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "PickPlaceCounterToCabinet",
+      "canonical_instruction": "Pick the item from the counter and place it in the cabinet.",
+      "aliases": []
+    },
+    {
+      "task_name": "PickPlaceCounterToStove",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "PickPlaceDrawerToCounter",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "PickPlaceSinkToCounter",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "PickPlaceToasterToCounter",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "SlideDishwasherRack",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "TurnOffStove",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "TurnOnElectricKettle",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "TurnOnMicrowave",
+      "canonical_instruction": null,
+      "aliases": []
+    },
+    {
+      "task_name": "TurnOnSinkFaucet",
+      "canonical_instruction": null,
+      "aliases": []
+    }
+  ]
+}
