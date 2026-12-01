@@ -4,37 +4,37 @@ Hierarchical closed loop on the real simulator: System2 (Qwen2-VL + subtask
 LoRA) reads one frame and plans, the frozen GR00T N1.5 policy executes one
 atomic task, and the simulator's own success check decides the episode.
 
-v1 scope (this file)
---------------------
+v1 scope
+--------
 The repo currently has a single atomic env (`PickPlaceCounterToCabinet`), and
 `atomic_seen/checkpoint-60000` is an atomic policy: it executes one full
-pick-and-place from one instruction, it cannot be driven stage by stage. So
+pick-and-place from one instruction and cannot be driven stage by stage. So
 System2's phase list is not executed phase by phase. Instead System2 decides
-*which* object goes *where*, and the phases are folded into one instruction in
-the official robocasa phrasing:
+which object goes where, and its phases are folded into one instruction in the
+official robocasa phrasing:
 
     ["robot picks up cup", "robot moves towards cabinet",
      "robot places cup in cabinet"]
         -> "Pick the cup from the counter and place it in the cabinet."
 
-That folded sentence is the only thing System1 sees, so System2's output
-actually drives the execution rather than decorating the trace. Multi-atomic
-environments (open -> pick -> close) are the v2 target, where each folded
-instruction maps to its own env.
+That folded sentence is the only thing System1 sees, so System2's output drives
+the execution rather than decorating the trace. Multi-atomic environments
+(open -> pick -> close) are the v2 target, where each folded instruction maps
+to its own env.
 
-Earlier behaviour, kept for context: v0 injected System2's free-form sentence
-straight into the policy language slot. That is what
-`docs/GR00T_SETUP_NOTES.md` section 5 calls the injection experiment, and it
-showed wording changes cost +78% steps.
+A single episode is not a measurement: the official single-episode success rate
+for this task is 63%, so `--seeds` runs several scenes and prints a rate.
 
 Usage (on the card, inside the venv, from the project root):
 
     export MUJOCO_GL=glx
-    xvfb-run -a -s "-screen 0 1280x1024x24" python scripts/sim/sim_closed_loop.py
+    xvfb-run -a -s "-screen 0 1280x1024x24" python -u scripts/sim/sim_closed_loop.py
+    xvfb-run -a -s "-screen 0 1280x1024x24" python -u scripts/sim/sim_closed_loop.py --seeds 0,1,2,3,4
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -59,7 +59,7 @@ from scripts.sim.system1_gr00t_n15_atomic_checks import episode_success
 
 
 def save_trace(trace_list: List[Dict], output_path: str) -> None:
-    """Save the episode trace as jsonl, compatible with the offline trace format."""
+    """Save the episode traces as jsonl, one record per line."""
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         for record in trace_list:
@@ -130,9 +130,9 @@ def build_env(env_name: str, split: str, seed: int):
 def read_task_instruction(obs: Dict[str, Any], fallback: str) -> str:
     """Pick the robocasa annotation instruction out of the observation.
 
-    The wrapper carries `annotation.human.task_description`; older wrappers
-    used a slightly different key, so this scans for the annotation string
-    instead of hardcoding one path.
+    The wrapper carries `annotation.human.task_description`; older wrappers used
+    a slightly different key, so this scans for the annotation string instead of
+    hardcoding one path.
     """
     for key, value in obs.items():
         if isinstance(value, str) and "annotation" in key and "task_description" in key:
@@ -143,11 +143,64 @@ def read_task_instruction(obs: Dict[str, Any], fallback: str) -> str:
     return fallback
 
 
+def run_episode(env_name: str, split: str, seed: int, planner, policy,
+                catalog: Dict[str, str]) -> Dict[str, Any]:
+    """One closed-loop episode. Returns its trace records plus the verdict."""
+    env, obs = build_env(env_name, split, seed)
+    try:
+        frame = Gr00tN15AtomicSystem1._read_rgb(obs)
+        if frame is None:
+            return {"type": "error", "seed": seed, "error": "no agent-view frame"}
+
+        high_instruction = read_task_instruction(obs, FALLBACK_INSTRUCTION)
+        print(f"\n[episode seed={seed}] annotation={high_instruction!r}")
+
+        # -------- System2 plans from the reset frame --------
+        raw_output, subtasks = planner.plan(Image.fromarray(frame), high_instruction)
+        print(f"[System2 raw] {raw_output.strip()}")
+        print(f"[System2] {len(subtasks)} subtask(s): {subtasks}")
+        if not subtasks:
+            print("[System2] empty subtask list, falling back to the annotation")
+
+        atomic_instruction = fold_to_atomic_instruction(subtasks, high_instruction)
+        canonical_task = match_canonical(atomic_instruction, catalog)
+        print(f"[System2 -> System1] {atomic_instruction!r} (canonical={canonical_task})")
+
+        # -------- frozen GR00T executes the folded instruction --------
+        policy_done, _rgb = policy.execute(
+            env, obs, atomic_instruction,
+            max_steps=MAX_STEPS, replan_steps=REPLAN_STEPS,
+        )
+
+        # -------- the simulator decides the episode --------
+        success = bool(episode_success(getattr(env, "unwrapped", env)))
+        print(f"[episode seed={seed}] policy_done={policy_done} success={success}")
+
+        return {
+            "type": "episode",
+            "seed": seed,
+            "annotation": high_instruction,
+            "raw_output": raw_output,
+            "subtasks": subtasks,
+            "atomic_instruction": atomic_instruction,
+            "canonical_task": canonical_task,
+            "policy_done": bool(policy_done),
+            "episode_success": success,
+        }
+    finally:
+        env.close()
+
+
 def main() -> None:
-    # ================== Config ==================
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seeds", default="0",
+                        help="comma separated env seeds, default 0")
+    parser.add_argument("--output-trace", default="./outputs/sim_trace_v1.jsonl")
+    args = parser.parse_args()
+    seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
+
     ENV_NAME = "PickPlaceCounterToCabinet"
     SPLIT = "target"
-    SEED = 0
     # Only used when the observation carries no annotation string.
     FALLBACK_INSTRUCTION = "Pick the item from the counter and place it in the cabinet."
 
@@ -158,7 +211,6 @@ def main() -> None:
     SYSTEM2_BASE = "/root/weights/Qwen2-VL-2B-Instruct"
     SYSTEM2_LORA = "/root/weights/system2_subtask_lora"
     CATALOG_PATH = "scripts/sim/robocasa_atomic_instruction_catalog.json"
-    OUTPUT_TRACE_PATH = "./outputs/sim_trace_v1.jsonl"
 
     MAX_STEPS = 750        # full atomic task budget, same as the eval client
     REPLAN_STEPS = 5       # actions consumed per predicted chunk
@@ -168,19 +220,9 @@ def main() -> None:
     SYSTEM2_DEVICE = "cuda"   # 2B fp32 is ~10 GB, the A100 has 40 GB
 
     catalog = load_catalog(CATALOG_PATH)
-    trace_list: List[Dict] = []
 
-    env, obs = build_env(ENV_NAME, SPLIT, SEED)
-    current_rgb_image = Gr00tN15AtomicSystem1._read_rgb(obs)
-    if current_rgb_image is None:
-        env.close()
-        raise RuntimeError("env reset returned no agent-view frame")
-
-    high_instruction = read_task_instruction(obs, FALLBACK_INSTRUCTION)
-    print(f"[task] env={ENV_NAME} annotation={high_instruction!r}")
-
-    # System2 first: it is small, and loading it before GR00T keeps the
-    # failure mode obvious (a Qwen load error should not look like a policy bug).
+    # Models load once and are reused across seeds; only the simulator is
+    # recreated per episode, so a failure cannot be blamed on stale env state.
     planner = System2Qwen2VLPlanner(
         base_model=SYSTEM2_BASE, lora_path=SYSTEM2_LORA, device=SYSTEM2_DEVICE)
     policy = Gr00tN15AtomicSystem1(
@@ -190,64 +232,21 @@ def main() -> None:
         replan_steps=REPLAN_STEPS,
     )
 
-    print("Start GR00T hierarchical closed loop (v1: one atomic execution) ...")
+    print(f"Start hierarchical closed loop over seeds {seeds} ...")
+    records: List[Dict] = []
+    successes = 0
+    for seed in seeds:
+        record = run_episode(ENV_NAME, SPLIT, seed, planner, policy, catalog)
+        records.append(record)
+        if record.get("episode_success"):
+            successes += 1
+        save_trace(records, args.output_trace)
 
-    episode_success_flag = False
-    try:
-        # -------- Step 1: System2 plans from a single frame --------
-        raw_output, subtasks = planner.plan(
-            Image.fromarray(current_rgb_image), high_instruction)
-        print(f"[System2 raw] {raw_output.strip()}")
-        print(f"[System2] {len(subtasks)} subtask(s): {subtasks}")
-
-        atomic_instruction = fold_to_atomic_instruction(subtasks, high_instruction)
-        canonical_task = match_canonical(atomic_instruction, catalog)
-        print(
-            f"[System2 -> System1] {atomic_instruction!r} "
-            f"(canonical_task={canonical_task})"
-        )
-        trace_list.append(
-            {
-                "type": "system2_plan",
-                "instruction": high_instruction,
-                "raw_output": raw_output,
-                "subtasks": subtasks,
-                "atomic_instruction": atomic_instruction,
-                "canonical_task": canonical_task,
-            }
-        )
-
-        # -------- Step 2: frozen GR00T executes the folded instruction --------
-        subtask_done, rgb = policy.execute(
-            env,
-            obs,
-            atomic_instruction,
-            max_steps=MAX_STEPS,
-            replan_steps=REPLAN_STEPS,
-        )
-        if rgb is not None:
-            current_rgb_image = rgb
-
-        # -------- Step 3: the simulator decides the episode --------
-        episode_success_flag = bool(episode_success(getattr(env, "unwrapped", env)))
-        trace_list.append(
-            {
-                "type": "execution",
-                "atomic_instruction": atomic_instruction,
-                "policy_reported_done": bool(subtask_done),
-                "episode_success": episode_success_flag,
-            }
-        )
-        print(
-            f"[System1] done={subtask_done} | episode_success={episode_success_flag}"
-        )
-    finally:
-        save_trace(trace_list, OUTPUT_TRACE_PATH)
-        print(
-            f"closed loop finished (success={episode_success_flag}), "
-            f"trace saved to {OUTPUT_TRACE_PATH}"
-        )
-        env.close()
+    total = len(seeds)
+    print(
+        f"\nclosed loop success rate: {successes}/{total} "
+        f"({successes / total:.2f}), trace saved to {args.output_trace}"
+    )
 
 
 if __name__ == "__main__":
