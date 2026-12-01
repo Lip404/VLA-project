@@ -57,6 +57,13 @@ from scripts.planner.system2_qwen2vl_planner import (
 from scripts.sim.system1_gr00t_n15_atomic import Gr00tN15AtomicSystem1
 from scripts.sim.system1_gr00t_n15_atomic_checks import episode_success
 
+# Loop-level constants. Kept at module scope because `run_episode()` reads them;
+# only the model paths are per-run config.
+FALLBACK_INSTRUCTION = "Pick the item from the counter and place it in the cabinet."
+MAX_STEPS = 750        # full atomic task budget, same as the eval client
+REPLAN_STEPS = 5       # actions consumed per predicted chunk
+DENOISING_STEPS = 4
+
 
 def save_trace(trace_list: List[Dict], output_path: str) -> None:
     """Save the episode traces as jsonl, one record per line."""
@@ -201,8 +208,6 @@ def main() -> None:
 
     ENV_NAME = "PickPlaceCounterToCabinet"
     SPLIT = "target"
-    # Only used when the observation carries no annotation string.
-    FALLBACK_INSTRUCTION = "Pick the item from the counter and place it in the cabinet."
 
     CHECKPOINT = (
         "/root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/"
@@ -212,9 +217,6 @@ def main() -> None:
     SYSTEM2_LORA = "/root/weights/system2_subtask_lora"
     CATALOG_PATH = "scripts/sim/robocasa_atomic_instruction_catalog.json"
 
-    MAX_STEPS = 750        # full atomic task budget, same as the eval client
-    REPLAN_STEPS = 5       # actions consumed per predicted chunk
-    DENOISING_STEPS = 4
 
     SYSTEM1_DEVICE = "cuda"
     SYSTEM2_DEVICE = "cuda"   # 2B fp32 is ~10 GB, the A100 has 40 GB
