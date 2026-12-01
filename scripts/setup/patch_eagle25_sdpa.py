@@ -23,7 +23,7 @@ On a box without flash-attn (prebuilt wheels need glibc >= 2.32, this image has
 SDPA is slower than flash-attn but numerically equivalent; measured end-to-end
 cost is roughly 1.5 s per policy query, which is fine for evaluation.
 
-Usage: python patch_eagle2.py [repo_root]
+Usage: python patch_eagle25_sdpa.py [repo_root]
 """
 import json
 import pathlib

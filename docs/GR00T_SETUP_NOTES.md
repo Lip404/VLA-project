@@ -25,14 +25,14 @@ CPU-side physics plus three 256x256 soft-rendered cameras, not the model:
 apt-get update || true
 apt-get install -y libosmesa6-dev libglew-dev libgl1-mesa-glx libglu1-mesa xvfb
 pip config set global.index-url https://pypi.org/simple/
-bash scripts/setup/setup_card.sh
-python scripts/setup/patch_eagle2.py
-python scripts/setup/pull_files.py       # HF mirror, IPv4 only
-python scripts/setup/force_extract.py    # no skip guards on purpose
-python scripts/setup/fix_assets_layout_v2.py
+bash scripts/setup/install_env.sh
+python scripts/setup/patch_eagle25_sdpa.py
+python scripts/setup/download_hf_data.py       # HF mirror, IPv4 only
+python scripts/setup/extract_assets.py       # no skip guards on purpose
+python scripts/setup/arrange_assets.py
 ```
 
-`setup_card.sh` has `set -x` but no `set -e`, so a log that "finishes" may hide
+`install_env.sh` has `set -x` but no `set -e`, so a log that "finishes" may hide
 failed steps. Read the log, do not trust the exit status.
 
 ## 2. Restore from the netdisk backup (~30 min, preferred)
@@ -63,11 +63,11 @@ cd /root/robosuite && pip install -e . --no-deps --config-settings editable_mode
 cd /root/robocasa && pip install -e . --no-deps --config-settings editable_mode=compat
 cd /root/gr00t_robocasa && pip install -e . --no-deps
 
-python /root/VLA-project/scripts/setup/patch_eagle2.py
+python /root/VLA-project/scripts/setup/patch_eagle25_sdpa.py
 mkdir -p /root/robocasa/robocasa/models/assets/_downloads
 cp -r /mnt/backup_20261130/assets/_downloads/* /root/robocasa/robocasa/models/assets/_downloads/
-python /root/force_extract.py
-python /root/VLA-project/scripts/setup/fix_assets_layout_v2.py
+python /root/extract_assets.py
+python /root/VLA-project/scripts/setup/arrange_assets.py
 mkdir -p /root/weights
 cp -r /mnt/backup_20261130/weights/gr00t_n15_atomic /root/weights/
 apt-get install -y xvfb libglew-dev libgl1-mesa-glx libglu1-mesa libosmesa6-dev
@@ -149,10 +149,10 @@ The Box zips carry a `fixtures/` and `lightwheel/` wrapper level, the HF zips
 do not. After extraction fixture categories land at `assets/<category>/` and
 object categories at `objects/<category>/`, while robocasa resolves them under
 `assets/fixtures/<category>/` and `objects/lightwheel/<category>/`.
-`fix_assets_layout_v2.py` merges them, comparing conflicting files byte by byte
+`arrange_assets.py` merges them, comparing conflicting files byte by byte
 and printing real differences as `DIFFER conflict:`.
 
-`force_extract.py` deliberately has **no** "already exists, skip" guard:
+`extract_assets.py` deliberately has **no** "already exists, skip" guard:
 `fixtures.zip` and the 17 lightwheel category zips were previously swallowed
 whole, leaving `cabinet_panels` at 12 entries instead of 63.
 
@@ -165,7 +165,7 @@ whole, leaving `cabinet_panels` at 12 entries instead of 63.
    osmesa segfaults.
 2. **Never install flash-attn.** Wheels need glibc >= 2.32 (image is 2.31) and
    a half-installed package breaks `import transformers` globally. Use
-   `patch_eagle2.py` (SDPA).
+   `patch_eagle25_sdpa.py` (SDPA).
 3. **`robosuite` from source, not PyPI.** PyPI tops out at 1.5.2, which lacks
    the `load_model_on_init` kwarg current robocasa passes in.
 4. **`pip install -e . --no-deps` for all three repos.** Without `--no-deps`,
@@ -187,7 +187,7 @@ whole, leaving `cabinet_panels` at 12 entries instead of 63.
    address named, and every retry rescans all file metadata, so the 86 small
    packages never finish. Fix: patch `socket.getaddrinfo` to keep only
    `AF_INET`, then fetch file by file with `curl -Lf -4` and skip complete
-   files (`pull_files.py`).
+   files (`download_hf_data.py`).
 9. **`git clone` may stall or die on TLS** (`GNU TLS recv error (-54)`) or
    hang at 72 KB with only `.git` present. Retry in a loop; if it keeps
    failing, use `--depth 1` or download the tarball from
@@ -248,7 +248,7 @@ PY
 ## 9. Open items
 
 1. System2 base model `Qwen/Qwen2-VL-2B-Instruct` (~4 GB) not downloaded yet.
-   Needs a `pull_qwen.py` following the `pull_files.py` IPv4 recipe, target
+   Needs a `pull_qwen.py` following the `download_hf_data.py` IPv4 recipe, target
    `/root/weights/Qwen2-VL-2B-Instruct`.
 2. System2 LoRA weights still exist only on the Mac
    (`weights/system2_subtask_lora/`), not uploaded, so the closed loop has
