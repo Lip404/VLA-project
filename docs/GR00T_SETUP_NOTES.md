@@ -1,84 +1,211 @@
-# GR00T N1.5 on a rented GPU box — field notes
+# GR00T N1.5 on a rented GPU box — build, restore and field notes
 
-## Status
+Single source of truth for getting RoboCasa + GR00T N1.5 (atomic-seen
+`checkpoint-60000`) running on a matpool instance. Supersedes the earlier
+rebuild checklist that used to live in `CARD_REBUILD_NOTES.md`.
 
-* **2026-11-25 (RTX 4090, Asia-Pacific region 2)**: simulator runs, checkpoint
-  loads, one episode completes (70.8 s, success False — expected, this checkpoint
-  scores 63 % on that task).
-* **2026-11-27 (A100-PCIE-40GB, region 16)**: full rebuild from the scripts
-  below. Smoke test `obs keys: 32`, `policy loaded`, first episode **success
-  True**, 348.6 s/episode. The 5× slowdown vs the 4090 is not yet diagnosed
-  (CPU llvmpipe rendering vs SDPA inference); measure over several episodes
-  before the full eval run.
+## Status timeline
 
-## Scripts in `scripts/setup/`
+| date | machine | outcome |
+| --- | --- | --- |
+| 2026-11-25 | RTX 4090, region 2, 2.20 CNY/h | simulator runs, checkpoint loads, 1 episode 70.8 s (failure, expected) |
+| 2026-11-27 | A100-PCIE-40GB, region 16 | full rebuild from scripts; `obs keys: 32`, `policy loaded`, 1 episode success |
+| 2026-11-30 | A100, region 16 (`q38z37`) | 3 experiments; 5-episode baseline 0.80 (4/5); data backed up to `/mnt` |
+| 2026-12-01 | A100, region 16 (`qj3z4r`) | restored from netdisk in ~50 min; smoke passes again |
 
-| file | purpose |
+The old note "A100 is 5x slower than the 4090 (348.6 s/episode)" was wrong.
+348.6 s was a failed episode running the full 750-step budget. Successful
+episodes take 2-2.5 min, failed ones 5-6 min, on both GPUs. The bottleneck is
+CPU-side physics plus three 256x256 soft-rendered cameras, not the model:
+`nvidia-smi` shows ~0 % utilisation and ~6.4 GB VRAM during an episode.
+
+## 1. Build from scratch (~1 h)
+
+```bash
+apt-get update || true
+apt-get install -y libosmesa6-dev libglew-dev libgl1-mesa-glx libglu1-mesa xvfb
+pip config set global.index-url https://pypi.org/simple/
+bash scripts/setup/setup_card.sh
+python scripts/setup/patch_eagle2.py
+python scripts/setup/pull_files.py       # HF mirror, IPv4 only
+python scripts/setup/force_extract.py    # no skip guards on purpose
+python scripts/setup/fix_assets_layout_v2.py
+```
+
+`setup_card.sh` has `set -x` but no `set -e`, so a log that "finishes" may hide
+failed steps. Read the log, do not trust the exit status.
+
+## 2. Restore from the netdisk backup (~30 min, preferred)
+
+The netdisk (`/mnt`, 55 GB after expansion) holds everything except the pip
+install step:
+
+```
+/mnt/backup_20261130/
+  assets/_downloads/          5 zips, 9.9 GB
+  weights/gr00t_n15_atomic/   8 files, 7.1 GB
+  venv_robocasa.tar.gz        3.5 GB (compressed from 7.2 GB)
+  code/                       6 helper scripts + pip freeze
+  results/                    traces and logs
+  REBUILD_NOTES.md            this file
+```
+
+```bash
+cp /mnt/backup_20261130/venv_robocasa.tar.gz /root/
+cd /root && tar xzf venv_robocasa.tar.gz
+source /root/venv_robocasa/bin/activate
+
+for i in 1 2 3; do git clone https://github.com/ARISE-Initiative/robosuite.git && break; sleep 5; done
+git clone -b feat-sim-system1-integration https://github.com/Lip404/VLA-project.git
+git clone https://github.com/robocasa/robocasa.git
+git clone https://github.com/robocasa-benchmark/Isaac-GR00T.git gr00t_robocasa
+cd /root/robosuite && pip install -e . --no-deps --config-settings editable_mode=compat
+cd /root/robocasa && pip install -e . --no-deps --config-settings editable_mode=compat
+cd /root/gr00t_robocasa && pip install -e . --no-deps
+
+python /root/VLA-project/scripts/setup/patch_eagle2.py
+mkdir -p /root/robocasa/robocasa/models/assets/_downloads
+cp -r /mnt/backup_20261130/assets/_downloads/* /root/robocasa/robocasa/models/assets/_downloads/
+python /root/force_extract.py
+python /root/VLA-project/scripts/setup/fix_assets_layout_v2.py
+mkdir -p /root/weights
+cp -r /mnt/backup_20261130/weights/gr00t_n15_atomic /root/weights/
+apt-get install -y xvfb libglew-dev libgl1-mesa-glx libglu1-mesa libosmesa6-dev
+```
+
+If the restored venv fails to import (`torch.cuda.is_available() == False`),
+fall back to `pip install -r /mnt/backup_20261130/code/requirements_venv_robocasa.txt`.
+
+## 3. Smoke checks
+
+```bash
+export MUJOCO_GL=glx
+xvfb-run -a -s "-screen 0 1280x1024x24" python -u /root/smoke_env.py
+```
+
+Expected: `create_env` returns a robosuite env, and `reset()` returns an
+`OrderedDict` of **32** observation keys (not an `(obs, info)` tuple).
+
+```bash
+ls assets/fixtures/cabinets/cabinet_panels | wc -l   # 63
+du -sh /root/weights/gr00t_n15_atomic                # 7.1G
+```
+
+## 4. Evaluation
+
+```bash
+export MUJOCO_GL=glx
+xvfb-run -a -s "-screen 0 1280x1024x24" python -u \
+  scripts/eval/eval_system1_gr00t_n15_atomic.py \
+  --checkpoint /root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/target_posttraining/atomic_seen/checkpoint-60000 \
+  --env-name PickPlaceCounterToCabinet \
+  --n-episodes 5 --max-steps 750 --replan-steps 5 --denoising-steps 4 \
+  --device cuda --output-trace /root/trace_run.jsonl
+```
+
+`python -u` is mandatory, the eval script does not flush its prints.
+
+Measured reference points:
+
+| setting | result |
 | --- | --- |
-| `setup_card.sh` | rebuilds the whole environment on a fresh instance |
-| `patch_eagle2.py` | removes the flash-attn dependency from the Eagle2.5 backbone |
-| `download_assets_hf.py` | downloads RoboCasa assets from the HF mirror (Box is unreachable) |
-| `fix_assets_layout_v2.py` | moves asset categories into the directories robocasa expects |
-| this file | what broke, why, and how to check |
+| canonical instruction, 1 episode | success, 304 steps |
+| free-form clause injected, 1 episode | success, 541 steps (+78 % steps) |
+| 5-episode baseline | 0.80 (4/5), steps 280/184/203/750/197, 12 min total |
 
-## Must-remember facts
+## 5. Checkpoint contract
 
-* **Rendering goes through the CPU.** The image has driver stubs but no
-  `libEGL_nvidia.so`, so EGL offscreen rendering cannot work. robosuite
-  `binding_utils.py` hard-codes EGL unless `MUJOCO_GL` is `osmesa` or `glx`;
-  with `GPU_RENDERING` on it silently rewrites any other value to `egl`.
-  Working recipe: `export MUJOCO_GL=glx` + `xvfb-run`.
-* **Do not install flash-attn.** Prebuilt wheels require glibc ≥ 2.32 (image is
-  2.31), and a half-installed package breaks `import transformers` globally, not
-  just the model. Use the SDPA patch instead.
-* **robosuite must come from source, not PyPI.** PyPI tops out at 1.5.2, which
-  lacks the `load_model_on_init` kwarg that current robocasa passes in.
-* **`pip install -e . --no-deps` for the GR00T fork.** Otherwise pip pulls
-  `torch==2.5.1` and reshuffles the env.
-* **`huggingface_hub` must stay < 1.0.** diffusers 0.30.x still calls
-  `resolve_revision`, which hub 1.x removed.
-* **robocasa main is required**: `utils/dataset_registry.py` (task sets) and
-  `utils/groot_utils` (gym wrapper producing `video/state/annotation` keys) only
-  exist there. The docs' `scripts/run_eval.py` lives in the GR00T fork, not in
-  robocasa.
+Read from `experiment_cfg/metadata.json`:
 
-## Asset source: HF mirror, not Box
+* three cameras, 256x256, 20 fps: `robot0_eye_in_hand`,
+  `robot0_agentview_left`, `robot0_agentview_right`
+* state, 16 dims: `base_position`(3), `base_rotation` quat(4),
+  `end_effector_position_relative`(3), `end_effector_rotation_relative` quat(4),
+  `gripper_qpos`(2)
+* action, 12 dims in normalised space: `base_motion`(4), `control_mode`(1),
+  `end_effector_position`(3), `end_effector_rotation` axis-angle(3),
+  `gripper_close`(1)
+* `embodiment_tag = "new_embodiment"`, data config `panda_omron`,
+  action horizon 16, 4 denoising steps, task horizon 750
 
-Upstream `download_kitchen_assets.py` pulls six zips from `utexas.box.com`.
-That host timed out after 20 s and transferred 0 B from the rented GPU region
-(front page 302 responds, file CDN does not). The same assets exist on the HF
-mirror; `download_assets_hf.py` uses them:
+`robocasa main` is required: `utils/dataset_registry.py` (task sets) and
+`utils/groot_utils` (the gym wrapper producing `video/state/annotation` keys)
+only exist there. The docs' `scripts/run_eval.py` lives in the GR00T fork, not
+in robocasa.
 
-* dataset `robocasa/robocasa-assets`: `textures.zip`, `generative_textures.zip`,
-  `fixtures.zip`, `objaverse.zip`, `aigen_objs.zip` (≈ 9.9 GB compressed)
+## 6. Asset source and the layout trap
+
+Upstream `download_kitchen_assets.py` pulls six zips from `utexas.box.com`,
+which is unreachable from rented GPU regions. The same files exist on the HF
+mirror:
+
+* dataset `robocasa/robocasa-assets`: `textures.zip`,
+  `generative_textures.zip`, `fixtures.zip`, `objaverse.zip`,
+  `aigen_objs.zip` (~9.9 GB compressed)
 * dataset `nvidia/PhysicalAI-Robotics-Manipulation-Objects-Kitchen-MJCF`:
   `fixtures_lightwheel/*.zip`, `objects_lightwheel/*.zip` (86 files)
 
-**Layout trap.** The Box zips carry a `fixtures/` and `lightwheel/` wrapper
-level; the HF zips do not. After extraction the fixture categories land at
-`assets/<category>/` and object categories at `objects/<category>/`, but
-robocasa resolves them under `assets/fixtures/<category>/` and
-`objects/lightwheel/<category>/`. `fix_assets_layout_v2.py` merges them into
-the right places; conflicting files are compared byte-by-byte, identical copies
-are removed, real differences are printed as `DIFFER conflict:`.
+The Box zips carry a `fixtures/` and `lightwheel/` wrapper level, the HF zips
+do not. After extraction fixture categories land at `assets/<category>/` and
+object categories at `objects/<category>/`, while robocasa resolves them under
+`assets/fixtures/<category>/` and `objects/lightwheel/<category>/`.
+`fix_assets_layout_v2.py` merges them, comparing conflicting files byte by byte
+and printing real differences as `DIFFER conflict:`.
 
-## pip mirror warning
+`force_extract.py` deliberately has **no** "already exists, skip" guard:
+`fixtures.zip` and the 17 lightwheel category zips were previously swallowed
+whole, leaving `cabinet_panels` at 12 entries instead of 63.
 
-The tuna PyPI mirror returned `from versions: none` for `albumentations==1.4.18`
-and `huggingface_hub<1.0` even though both exist on PyPI. Official PyPI works.
-Aliyun resolves metadata but stalled mid-wheel once; keep it as a fallback, do
-not pin it. If pip reports missing versions, check `pip config list` first.
+## 7. Known pitfalls
 
-## Numbers measured
+1. **Rendering is CPU-only.** No `libEGL_nvidia.so` in this image, so EGL
+   offscreen rendering cannot work. `robosuite/binding_utils.py` hard-codes EGL
+   unless `MUJOCO_GL` is `osmesa` or `glx`, and silently rewrites other values
+   to `egl` when `GPU_RENDERING` is on. Only `MUJOCO_GL=glx` + `xvfb-run` works;
+   osmesa segfaults.
+2. **Never install flash-attn.** Wheels need glibc >= 2.32 (image is 2.31) and
+   a half-installed package breaks `import transformers` globally. Use
+   `patch_eagle2.py` (SDPA).
+3. **`robosuite` from source, not PyPI.** PyPI tops out at 1.5.2, which lacks
+   the `load_model_on_init` kwarg current robocasa passes in.
+4. **`pip install -e . --no-deps` for all three repos.** Without `--no-deps`,
+   robocasa's editable install re-resolves its loose requirements and
+   downgrades the pins gr00t needs (`gymnasium` 1.0.0 to 0.29.1, `protobuf`
+   3.20.3 to 3.19.6, `tianshou` 0.5.1 to 0.4.10, `av` 12.3.0 to 17.1.0).
+5. **`huggingface_hub` must stay < 1.0.** diffusers 0.30.x still calls
+   `resolve_revision`, removed in hub 1.x.
+6. **tuna PyPI mirror is broken** for `albumentations==1.4.18`,
+   `huggingface_hub<1.0` and build-isolation `setuptools` (`from versions: none`).
+   Two config files are usually present (`/root/.pip/pip.conf`,
+   `/root/.config/pip/pip.conf`); move both away, then
+   `pip config set global.index-url https://pypi.org/simple/`. Aliyun resolves
+   metadata but stalled mid-wheel once, so keep it as a fallback only.
+7. **huggingface.co itself is unreachable** (only `hf-mirror.com` works), and
+   the mirror does not honour tokens (`/api/whoami-v2` returns 401). Auth is
+   not the way in; rate limiting is per exit IP.
+8. **IPv6 is blocked.** Anonymous `snapshot_download` raises 429 with the IPv6
+   address named, and every retry rescans all file metadata, so the 86 small
+   packages never finish. Fix: patch `socket.getaddrinfo` to keep only
+   `AF_INET`, then fetch file by file with `curl -Lf -4` and skip complete
+   files (`pull_files.py`).
+9. **`git clone` may stall or die on TLS** (`GNU TLS recv error (-54)`) or
+   hang at 72 KB with only `.git` present. Retry in a loop; if it keeps
+   failing, use `--depth 1` or download the tarball from
+   `codeload.github.com` and extract with `--strip-components=1`. The same
+   region behaves differently on different instances.
+10. **`xvfb`, `libglew`, `mesa` come from apt, not from the venv.** A restored
+    venv alone cannot run `xvfb-run`.
+11. **`py-spy` is unusable** in this container (no ptrace, `/proc/<pid>/exe`
+    missing).
+12. **Netdisk quirks.** The docs claim A100 instances do not support the
+    personal netdisk, but `/mnt` is in fact mounted (5 GB free, expandable;
+    55 GB after purchase). On that FUSE mount `ls -l` reports 0 for new files
+    and `du -sh` always shows 0, so trust `df -h /mnt` for usage and `wc -c`
+    for file contents. Symlinks are not supported, copy for real.
+13. **Netdisk data is lost on unpaid balance.** The 21 GB backup lives in the
+    paid quota; keep the account in credit.
 
-* weights download on the card: 7.59 GB / 8 files in **2 min 37 s**
-* HF mirror bandwidth on region 16: ≈ 143 MB/s for model/asset zips
-* robocasa assets: ≈ 23 GB on disk after extraction (10 GB zips stay in
-  `_downloads/` until deleted)
-* model footprint: ~6 GB VRAM, 3 B backbone + 550 M DiT + 201 M transformer
-* 4090 episode: **≈ 71 s**; A100 episode: **348.6 s** (one sample, diagnose)
-
-## One episode, start to finish
+## 8. One episode, start to finish (server + client)
 
 ```bash
 export MUJOCO_GL=glx
@@ -118,35 +245,24 @@ print("env:", name, "success:", succ)
 PY
 ```
 
-## Checkpoint contract (read from `experiment_cfg/metadata.json`)
+## 9. Open items
 
-* three cameras, 256×256, 20 fps: `robot0_eye_in_hand`,
-  `robot0_agentview_left`, `robot0_agentview_right`
-* state, 16 dims: `base_position`(3), `base_rotation` quat(4),
-  `end_effector_position_relative`(3), `end_effector_rotation_relative` quat(4),
-  `gripper_qpos`(2)
-* action, 12 dims in normalised space: `base_motion`(4), `control_mode`(1),
-  `end_effector_position`(3), `end_effector_rotation` axis-angle(3),
-  `gripper_close`(1)
-* `embodiment_tag = "new_embodiment"`, data config `panda_omron`
+1. System2 base model `Qwen/Qwen2-VL-2B-Instruct` (~4 GB) not downloaded yet.
+   Needs a `pull_qwen.py` following the `pull_files.py` IPv4 recipe, target
+   `/root/weights/Qwen2-VL-2B-Instruct`.
+2. System2 LoRA weights still exist only on the Mac
+   (`weights/system2_subtask_lora/`), not uploaded, so the closed loop has
+   never run end to end.
+3. Offline instruction capture (`capture_robocasa_atomic_instructions.py`) not
+   run; 17 of 18 catalog entries still have `canonical_instruction: null`.
+4. Only one episode each for canonical vs free-form injection, so the +78 %
+   step cost needs more samples before it can be claimed.
+5. The canonical episode's trace was overwritten by the injection run; only
+   `eval1.log` survives, the probes are inside
+   `trace_baseline5_backup.jsonl` episode 1.
 
-## What is still missing (next session)
+## 10. Machine and billing
 
-1. an adapter that exposes `act(obs, instruction) -> [T, 12]` on top of the
-   loaded policy, so the project's closed loop can call it like the old scripted
-   System1;
-2. instruction injection: replace the annotation text coming from the robocasa
-   gym wrapper with System2's subtask sentence and check the policy still moves.
-   This is the core assumption of the whole pipeline.
-3. System2 training labels are still free-form ("robot picks up tongs"); they
-   must be migrated to the RoboCasa instruction space before the injection test
-   can mean anything.
-4. diagnose the A100 348.6 s/episode slowdown before any multi-episode eval.
-
-## Machine / billing
-
-matpool. Region 2 (instance `wLgEW5`, RTX 4090 24 GB, ¥2.20/h) was retired
-and force-released; region 16 instance `qe84eM`, A100-PCIE-40GB, 12 vCPU,
-90 GB RAM, 200 GB SSD, driver 610.57.04 / CUDA 13.3. `/mnt` is a 5 GB network
-disk, too small for weights — only scripts and source belong there. Rebuild from
-`setup_card.sh`; weights re-download in under 3 min, assets from the HF mirror.
+matpool. Region 2 (RTX 4090 24 GB, 2.20 CNY/h) retired. Region 16
+A100-PCIE-40GB, 12 vCPU, 90 GB RAM, 200 GB system disk, driver 610.57.04 /
+CUDA 13.3.
