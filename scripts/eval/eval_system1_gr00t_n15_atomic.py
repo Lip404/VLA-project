@@ -73,16 +73,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _read_right_view(obs: Dict[str, Any]) -> Optional[np.ndarray]:
-    wrapper_key = "video.robot0_agentview_right"
-    if wrapper_key in obs:
-        return np.asarray(obs[wrapper_key])
-    raw_key = "robot0_agentview_right_image"
-    if raw_key in obs:
-        return np.asarray(obs[raw_key])[::-1]
-    return None
-
-
 def run_episode(
     policy: Gr00tN15AtomicSystem1,
     env: gym.Env,
@@ -112,7 +102,7 @@ def run_episode(
         action_dict = convert_action(action_vec)
         obs, _reward, terminated, truncated, last_info = env.step(action_dict)
 
-        frame = _read_right_view(obs)
+        frame = Gr00tN15AtomicSystem1._read_rgb(obs)
         if frame is not None:
             frames.append(frame)
 
