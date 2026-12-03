@@ -31,7 +31,7 @@ The backbone vision-language model we use is **Qwen2-VL**, and we build an offli
 - Configurable prompt template, trace log export for offline closed-loop evaluation
 - **Frozen GR00T N1.5 System-1** (`scripts/sim/system1_gr00t_n15_atomic.py`): the `atomic_seen/checkpoint-60000` policy adapted to the `panda_omron` contract — three 256×256 camera views, 16-D state, 12-D action chunk with a 16-step horizon and 4 denoising steps. Runs on a single A100 with `MUJOCO_GL=egl`
 - **Atomic capability probe** (`scripts/sim/sim_atomic_probe.py`): scores any RoboCasa env against the frozen policy over N seeds and reports the success count. This is what established that in-list tasks score 2/3–3/3 and out-of-list tasks score 0
-- **Instruction catalog** (`scripts/sim/robocasa_atomic_instruction_catalog.json`): the 18 official task-description strings the checkpoint was conditioned on, captured on-card with `scripts/eval/capture_robocasa_atomic_instructions.py`
+- **Instruction catalog** (`scripts/sim/robocasa_atomic_instruction_catalog.json`): the 18 official task-description strings the checkpoint was conditioned on, captured on-card with `scripts/eval/capture_robocasa_atomic_instructions.py`. 9 of the 18 keep the same wording across seeds, 9 do not — including one task whose wording flips direction (`in` / `out`). Match on structure, not on the noun
 - **Scene inspector** (`scripts/sim/dump_env_view.py`): resets any env, prints its object inventory and world geometry, and writes the three camera views to PNG — the cheap way to check a scene before spending GPU time on it
 - **Real-simulator closed loop** (`scripts/sim/sim_closed_loop.py`): System2 plan → subtask-to-instruction fold → GR00T execution → `env.step`, with the episode verdict taken from `env._check_success()` instead of VLM inference
 - **Two-stage loop over one scene** (`scripts/sim/sim_restock_two_stage.py`): splits a plural instruction into one clause per object and switches clause when a stage detector fires. Kept as the reference implementation of a stage detector, not as a working task — the scene it targets is out of distribution
@@ -246,7 +246,7 @@ Checkpoint: `/root/weights/gr00t_n15_atomic/.../atomic_seen/checkpoint-60000`
 - ✅ Adapter runs on one A100-40GB with `MUJOCO_GL=egl`; GPU memory settles at ~11.4 GB per run
 - ✅ flash-attn removed and replaced by PyTorch SDPA through three in-package edits — see `docs/GR00T_SETUP_NOTES.md` §7 pitfall 14 (reinstalling gr00t discards them)
 - ✅ Closed loop reaches **3/3** on `PickPlaceCounterToCabinet` and re-checks at 2/3 on a later run
-- ✅ Instruction catalog captured: **18/18** atomic_seen tasks resolved to their official phrasing (`scripts/sim/robocasa_atomic_instruction_catalog.json`)
+- ✅ Instruction catalog captured: **18/18** atomic_seen tasks resolved to their official phrasing (`scripts/sim/robocasa_atomic_instruction_catalog.json`, schema v3, per-task `capture_status` plus observed variants)
 - ✅ Capability boundary measured with `scripts/sim/sim_atomic_probe.py`: **in-list tasks 2/3–3/3, out-of-list tasks 0/3** — see `docs/GR00T_SETUP_NOTES.md` §13
 - ❌ Out-of-list composite tasks do not work and cannot be made to work by rewording: `SetupFrying` 0/1 (pan never moved), `RestockPantry` 0/3 both as a plural instruction and hand-split per object, `PanTransfer` 0/3, `TurnOnStove` 0/3
 

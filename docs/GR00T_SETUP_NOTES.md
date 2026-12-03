@@ -348,8 +348,13 @@ PY
 6. The long-horizon route is undecided: compose the 18 atoms across scenes with
    `NavigateKitchen` as the connective, retrain on composite tasks, or hand-build
    a scene with two sub-goals. Everything measured so far only covers atoms.
-7. The catalog in this repo was rebuilt from the capture log; the file the script
-   actually wrote on the card has not been diffed against it field by field.
+7. ~~The catalog in this repo was rebuilt from the capture log; the file the
+   script actually wrote on the card has not been diffed against it field by
+   field.~~ Done 2026-12-03: the on-card file was pulled back and diffed. All 18
+   `canonical_instruction` strings match byte for byte. The card version carried
+   a `capture_status` field the rebuild lacked, and 9 tasks were marked `varies`
+   with the observed variants in the log — both are now in `schema_version: 3`,
+   see the variance table in section 13.
 
 ## 10. Machine and billing
 
@@ -410,6 +415,11 @@ Run (on the card, from `/root/VLA-project`):
     xvfb-run -a -s "-screen 0 1280x1024x24" python -u scripts/sim/sim_closed_loop.py --seeds 0,1,2,3,4
 
 Result: `3/5 (0.60)`. The System1-only baseline is `6/10 (0.60)`.
+
+A second run over seeds 0, 1, 2 scored `3/3` (`old_stuff/logs_20261203/loop_check.log`).
+Its trace carries `canonical=None` on every episode, which says v1 builds the
+instruction from the fixed template above and never consults the catalog at
+runtime. That is exactly the gap the matcher has to close.
 
 | seed | annotation object | System2 object | policy_done | success |
 |------|-------------------|----------------|-------------|---------|
@@ -481,6 +491,32 @@ Out-of-list tasks:
 | `SetupFrying` | 1 | 0/1 | pan never moved; `pan_burner_dist` frozen at 1.3156 |
 
 The split is total: in-list 2/3–3/3, out-of-list 0. Nothing in between.
+
+### Instruction wording is not stable across seeds
+
+The capture ran seeds 0, 1 and 2 per task and recorded a status. Result: 9 of
+the 18 are stable (`ok`), 9 change wording (`varies`). The variation is not
+confined to object nouns:
+
+| task | what changes | variants |
+|------|--------------|----------|
+| `PickPlaceCounterToCabinet` | object | cucumber / cup / egg |
+| `PickPlaceCounterToStove` | object | cheese / kebab skewer / mango |
+| `PickPlaceDrawerToCounter` | object | measuring cup / peeler / rolling pin |
+| `PickPlaceSinkToCounter` | object | bell pepper / carrot / milk |
+| `NavigateKitchen` | destination fixture | fridge / sink |
+| `OpenDrawer` | left vs right | left / right |
+| `TurnOffStove` | which burner | front center / front right / rear right |
+| `OpenCabinet` | singular vs plural | door / doors |
+| `SlideDishwasherRack` | direction | **in / out** |
+
+`SlideDishwasherRack` is the one that matters most: the same task name produces
+two semantically opposite instructions, so the task name alone does not pin down
+the action. Any fold from System2's free-form clauses onto these atoms has to
+compare structure — verb, source fixture, destination fixture — and read the
+direction from the observation, not from a lookup table keyed on the task name.
+It also means a single hard-coded "canonical string" per task is the wrong
+shape: the catalog stores one observed sample plus the variants it saw.
 
 ### Why the composite tasks were doomed from the start
 
