@@ -248,7 +248,7 @@ Checkpoint: `/root/weights/gr00t_n15_atomic/.../atomic_seen/checkpoint-60000`
 - ✅ Closed loop reaches **3/3** on `PickPlaceCounterToCabinet` and re-checks at 2/3 on a later run
 - ✅ Instruction catalog captured: **18/18** atomic_seen tasks resolved to their official phrasing (`scripts/sim/robocasa_atomic_instruction_catalog.json`, schema v3, per-task `capture_status` plus observed variants)
 - ✅ Capability boundary measured with `scripts/sim/sim_atomic_probe.py`: **in-list tasks 2/3–3/3, out-of-list tasks 0/3** — see `docs/GR00T_SETUP_NOTES.md` §13
-- ❌ Out-of-list composite tasks do not work and cannot be made to work by rewording: `SetupFrying` 0/1 (pan never moved), `RestockPantry` 0/3 both as a plural instruction and hand-split per object, `PanTransfer` 0/3, `TurnOnStove` 0/3
+- ❌ Out-of-list composite tasks do not work and cannot be made to work by rewording: `SetupFrying` 0/1 (pan never moved), `RestockPantry` 0/3 as shipped and 0/1 when hand-split per object, `PanTransfer` 0/3, `TurnOnStove` 0/3
 
 ### 🗄️ Previous System-1: heuristic execution (superseded, kept for history)
 
@@ -543,7 +543,7 @@ print(len(list(ALL_KITCHEN_ENVIRONMENTS)))
 The binding constraint is the training distribution, not the code.
 
 - **Only 18 tasks exist.** `atomic_seen` names the training set, and it is exactly the 18 tasks in `scripts/sim/robocasa_atomic_instruction_catalog.json`. Measured on 2026-12-03: in-list tasks score 2/3–3/3, out-of-list tasks score 0/3. There is no middle ground and no wording that bridges it.
-- **Composite scenes fail.** `SetupFrying` ran 1200 steps without moving the pan (`pan_burner_dist` fixed at 1.3156); `RestockPantry` scored 0/3 and still 0/3 after being hand-split into one clause per object; `PanTransfer` 0/3.
+- **Composite scenes fail.** `SetupFrying` ran 1200 steps without moving the pan (`pan_burner_dist` fixed at 1.3156); `RestockPantry` scored 0/3 as shipped and 0/1 when hand-split into one clause per object (single seed, so weaker evidence); `PanTransfer` 0/3.
 - **Splitting a sentence does not create a skill.** `RestockPantry` was fed the plural instruction, then a single-clause version switched at the moment the first can landed. Both scored 0, because the scene is out of distribution. Reach was ruled out by measurement — one can sat 0.30 m from the end effector against a 0.85 m arm.
 - **No fine-grained knob work.** `TurnOnStove` is not in the 18 (only `TurnOffStove` is) and scores 0/3. Gripper-scale manipulation of small handles should not be assumed.
 - **Object shape decides grasp reliability within a task.** On `PickPlaceCounterToStove`, a mango succeeded while a cheese slice and a kebab skewer failed at the same instruction; on `PickPlaceStoveToCounter` an onion and garlic succeeded while a chicken drumstick failed. Round, blocky objects are reliable; flat or slender ones are not.

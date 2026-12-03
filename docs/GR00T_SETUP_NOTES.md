@@ -485,12 +485,19 @@ Out-of-list tasks:
 
 | task | seeds | success | note |
 |------|-------|---------|------|
-| `RestockPantry` | 3 | 0/3 | two cans, both untouched for 750 steps |
+| `RestockPantry` (shipped plural instruction) | 3 | 0/3 | two cans, both untouched for 750 steps |
+| `RestockPantry` (hand-split, one clause per can) | 1 | 0/1 | stage never left 1 in 900 steps; only seed 0 was run |
 | `TurnOnStove` | 3 | 0/3 | |
 | `PanTransfer` | 3 | 0/3 | |
 | `SetupFrying` | 1 | 0/1 | pan never moved; `pan_burner_dist` frozen at 1.3156 |
 
 The split is total: in-list 2/3–3/3, out-of-list 0. Nothing in between.
+
+Every row above has a per-episode trace behind it, archived under
+`old_stuff/outputs_20261203/` (git-ignored, local only): one `probe_<Task>.jsonl`
+per task with `steps_run` and `outcome` per seed, the two `setup_frying_baseline*`
+records, and `views/` holding the camera frames that showed the pan sitting on
+the counter rather than inside the cabinet.
 
 ### Instruction wording is not stable across seeds
 
@@ -522,7 +529,12 @@ shape: the catalog stores one observed sample plus the variants it saw.
 
 `RestockPantry` was tried two ways — the shipped plural instruction and a
 hand-split single-clause version fed one can at a time, with the clause switched
-the moment the first can landed. Both scored 0. Geometry was ruled out by
+the moment the first can landed. Both scored 0, but the sample sizes differ: the
+plural run covered seeds 0-2 (750 steps each), the split run only seed 0 (900
+steps), so the split result is one episode and carries less weight. In the split
+run the stage detector never advanced — every 50-step log line reads `stage=1`,
+`obj1_in_cab=False`, `obj2_in_cab=False` — which means the first clause never
+completed, not that the switching logic misfired. Geometry was ruled out by
 measurement: one can sat 0.30 m from the end effector, well inside the arm's
 0.85 m reach. So neither wording nor reach was the binding constraint; the
 scene simply is not in the training set.
