@@ -55,6 +55,7 @@ first few records, so a mismatch is obvious before an hour of GPU time.
 from __future__ import annotations
 
 import argparse
+import ast
 import gc
 import json
 import re
@@ -172,12 +173,18 @@ def parse_subtasks(value: Any) -> List[str]:
     text = value.strip()
     if not text:
         return []
+    # the exporter writes Python reprs with single quotes ("['a', 'b']"), which
+    # json.loads rejects; try both before falling back to bracket scanning
+    loaded: Any = None
     try:
         loaded = json.loads(text)
-        if isinstance(loaded, list):
-            return [str(item).strip() for item in loaded if str(item).strip()]
     except json.JSONDecodeError:
-        pass
+        try:
+            loaded = ast.literal_eval(text)
+        except (ValueError, SyntaxError):
+            loaded = None
+    if isinstance(loaded, list):
+        return [str(item).strip() for item in loaded if str(item).strip()]
     parsed = parse_subtask_list(text)
     if parsed:
         return parsed
