@@ -10,7 +10,9 @@ This repository builds a hierarchical embodied agent that follows natural langua
 We split the long-horizon task solving pipeline into two parts (System1 / System2 paradigm):
 
 - **System2 (Hierarchical Planner)**: Given a high-level task instruction and visual video observation, decompose the long task into an ordered sequence of executable subtasks. Implemented using LoRA-finetuned Qwen2-VL.
-- **System1 (Low-level Action Executor)**: Take subtask planning results + visual input to predict robot low-level control actions. Implemented as RoboCasa heuristic atomic skills driving the OSC pose / gripper / base / torso action channels directly (`scripts/sim/system1_skill_executor.py`).
+- **System1 (Low-level Action Executor)**: Take one subtask instruction + three camera views + robot state, and predict a 12-D action chunk. Implemented as the frozen GR00T N1.5 `atomic_seen/checkpoint-60000` served through `scripts/sim/system1_gr00t_n15_atomic.py`.
+
+> **Scope of System1**: this checkpoint is trained on exactly 18 RoboCasa atomic tasks. Anything outside that list scores 0 regardless of instruction wording — measured, not assumed. The list, the per-task official phrasing and the evidence are in `scripts/sim/robocasa_atomic_instruction_catalog.json` and `docs/GR00T_SETUP_NOTES.md` §13.
 
 The backbone vision-language model we use is **Qwen2-VL**, and we build an offline VLM annotation pipeline to automatically generate subtask labels for RoboCasa episodes, then use these annotated data for multimodal supervised fine-tuning.
 
@@ -24,11 +26,15 @@ The backbone vision-language model we use is **Qwen2-VL**, and we build an offli
 - Data export, split & validation tools for RoboCasa simulation episodes
 - Structured output parser for planner model JSON outputs
 - LoRA supervised fine-tuning script for System-2 subtask planner
-- **Offline rolling closed-loop replay evaluator** (`scripts/planner/rolling_closed_planner.py`): state-aware System-2 offline simulation framework
+- **Offline rolling closed-loop replay evaluator** (`old_stuff/pre_gr00t_planner/planner_offline_replay.py`, archived): state-aware System-2 offline simulation framework
   > ⚠️ Warning: embedding-cosine-similarity-based subtask completion judge is **offline-only simulation logic**. This logic will be completely removed when connecting to real RoboCasa simulator; real subtask done flag shall come from simulator environment state, not VLM semantic inference.
 - Configurable prompt template, trace log export for offline closed-loop evaluation
-- **Real-simulator System-1 executor** (`scripts/sim/system1_skill_executor.py`): five heuristic RoboCasa atomic skills (pick / place / navigate / open door / close door) that write directly into the OSC pose, gripper, base and torso action channels. Pick adapts its grasp hover to the object's own half height and succeeds on 4/4 sampled layouts; place releases at the interior centre of the task cabinet
-- **Real-simulator closed loop** (`scripts/sim/sim_closed_loop.py`): System2 plan → subtask-to-skill mapper → System1 execution → `env.step`, with the episode verdict taken from `env._check_success()` instead of VLM inference
+- **Frozen GR00T N1.5 System-1** (`scripts/sim/system1_gr00t_n15_atomic.py`): the `atomic_seen/checkpoint-60000` policy adapted to the `panda_omron` contract — three 256×256 camera views, 16-D state, 12-D action chunk with a 16-step horizon and 4 denoising steps. Runs on a single A100 with `MUJOCO_GL=egl`
+- **Atomic capability probe** (`scripts/sim/sim_atomic_probe.py`): scores any RoboCasa env against the frozen policy over N seeds and reports the success count. This is what established that in-list tasks score 2/3–3/3 and out-of-list tasks score 0
+- **Instruction catalog** (`scripts/sim/robocasa_atomic_instruction_catalog.json`): the 18 official task-description strings the checkpoint was conditioned on, captured on-card with `scripts/eval/capture_robocasa_atomic_instructions.py`
+- **Scene inspector** (`scripts/sim/dump_env_view.py`): resets any env, prints its object inventory and world geometry, and writes the three camera views to PNG — the cheap way to check a scene before spending GPU time on it
+- **Real-simulator closed loop** (`scripts/sim/sim_closed_loop.py`): System2 plan → subtask-to-instruction fold → GR00T execution → `env.step`, with the episode verdict taken from `env._check_success()` instead of VLM inference
+- **Two-stage loop over one scene** (`scripts/sim/sim_restock_two_stage.py`): splits a plural instruction into one clause per object and switches clause when a stage detector fires. Kept as the reference implementation of a stage detector, not as a working task — the scene it targets is out of distribution
 
 ## Environment & Dependencies
 
@@ -213,15 +219,15 @@ Everything below was measured on this machine inside `robocasa_env`; it saves re
 
 ### ✅ Completed (merged in `feat-system2-lora-finetune` branch)
 
-- ✅ RoboCasa frame export script: `scripts/data_export/robocasa_export_frames.py`
-- ✅ Offline subtask annotation pipeline: `scripts/annotate/batch_gen_subtask_list.py`
-- ✅ Train/val split & jsonl validation utilities under `scripts/data_utils/`
+- ✅ RoboCasa frame export script: `scripts/data/export_frames.py`
+- ✅ Offline subtask annotation pipeline: `scripts/data/gen_subtasks.py`
+- ✅ Train/val split & jsonl validation utilities under `scripts/data/`
 - ✅ Sliding-window RoboCasa PyTorch Dataset: `vla/datasets/robocasa_dataset.py`
 - ✅ Qwen2-VL backbone wrapper: `vla/vlm_backbone/qwen2vl_backbone.py` (support base model + LoRA loading)
 - ✅ Structured planner output parser & schema definition: `vla/structured_planner/`
 - ✅ LoRA SFT training script for System-2 subtask planner: `scripts/train/train_lora_system2.py`
-- ✅ Offline rolling closed-loop replay evaluator: `scripts/planner/rolling_closed_planner.py`
-- ✅ Batch validation inference script for System-2 planner: `scripts/eval/val_batch_infer_system2.py`
+- ✅ Offline rolling closed-loop replay evaluator: `old_stuff/pre_gr00t_planner/planner_offline_replay.py` (archived)
+- ✅ Batch validation inference script for System-2 planner: `old_stuff/pre_gr00t_planner/val_batch_infer_system2.py` (archived)
 - ✅ Unit tests for backbone inference and planner
 
 ### ✅ Simulator environment verified (on `feat-sim-system1-integration` branch)
@@ -231,57 +237,88 @@ Everything below was measured on this machine inside `robocasa_env`; it saves re
 - ✅ `create_env` + `env.reset()` verified working (see **Smoke test** section above)
 - ✅ Camera rendering verified at 128 × 128 and 256 × 256 through `scripts/debug/check_render.py`
 
-### ✅ System-1 heuristic execution verified (on `feat-sim-system1-integration` branch)
+### ✅ System-1 GR00T N1.5 verified (on `feat-sim-system1-integration` branch)
 
-- ✅ Five atomic skills implemented in `scripts/sim/system1_skill_executor.py`: `PickObject`, `PlaceObject`, `NavigateTo`, `OpenSingleDoor`, `CloseSingleDoor`
+Checkpoint: `/root/weights/gr00t_n15_atomic/.../atomic_seen/checkpoint-60000`
+(7.2 GB in two shards, 550 M DiT parameters). Contract: three 256×256 views,
+16-D state, 12-D action, horizon 16, 4 denoising steps, `panda_omron`.
+
+- ✅ Adapter runs on one A100-40GB with `MUJOCO_GL=egl`; GPU memory settles at ~11.4 GB per run
+- ✅ flash-attn removed and replaced by PyTorch SDPA through three in-package edits — see `docs/GR00T_SETUP_NOTES.md` §7 pitfall 14 (reinstalling gr00t discards them)
+- ✅ Closed loop reaches **3/3** on `PickPlaceCounterToCabinet` and re-checks at 2/3 on a later run
+- ✅ Instruction catalog captured: **18/18** atomic_seen tasks resolved to their official phrasing (`scripts/sim/robocasa_atomic_instruction_catalog.json`)
+- ✅ Capability boundary measured with `scripts/sim/sim_atomic_probe.py`: **in-list tasks 2/3–3/3, out-of-list tasks 0/3** — see `docs/GR00T_SETUP_NOTES.md` §13
+- ❌ Out-of-list composite tasks do not work and cannot be made to work by rewording: `SetupFrying` 0/1 (pan never moved), `RestockPantry` 0/3 both as a plural instruction and hand-split per object, `PanTransfer` 0/3, `TurnOnStove` 0/3
+
+### 🗄️ Previous System-1: heuristic execution (superseded, kept for history)
+
+> The five hand-coded skills below were the first System-1. They were replaced by
+> the frozen GR00T policy described above: the heuristic executor cannot
+> generalise past the layouts it was tuned on (`PlaceObject` worked on 1/4 seeds)
+> and has no language conditioning at all. `scripts/sim/system1_skill_executor.py`
+> is no longer on this branch; it survives as `old_stuff/pre_gr00t_planner/v0_system1_scripted_rules.py`.
+
+- ✅ Five atomic skills implemented in the (now archived) `system1_skill_executor.py`: `PickObject`, `PlaceObject`, `NavigateTo`, `OpenSingleDoor`, `CloseSingleDoor`
 - ✅ Action channel resolved: `action_dim == 12` → arm `[0:6]`, gripper `[6]`, mobile base `[7:9]`, torso `[10:]`; `OSC_POSE` commands normalized to `output_max = 0.05 m`
 - ✅ Action frame calibrated at runtime (`_action_frame`): the OSC frame is `base`-relative and the base orientation changes per reset, so a 2×2 command→world rotation is measured before every move
 - ✅ `PickObject` verified on **4/4 seeds** (`rise +0.117 / +0.142 / +0.124 / +0.142 m`), gripper `qpos ≈ ±0.03` while holding
 - ✅ Grasp hover is derived from the object itself: `min(0.05, half_z − 0.01)`. The task object changes per episode (bbox `7.4 × 7.3 × 20.8 cm` on one layout, `6.2 × 4.7 × 6.5 cm` on another), and a fixed 5 cm hover closes the fingers in mid-air above any object shorter than 12 cm — which is why pick used to work on exactly one layout
 - ✅ `PlaceObject` verified on **1/4 seeds**: release at the interior centre, push height compensated by the measured hang, vertical lift before retreat; the object settles at `z = 1.498 m` on a `1.46 m` shelf with `obj_inside_of` and `gripper_obj_far` both true
-- ✅ `scripts/sim/sim_closed_loop.py` runs System2 → mapper → System1 → `env.step` end to end on `PickPlaceCounterToCabinet`; the episode verdict comes from `env._check_success()`, and `build_env` now samples layouts where **both** the object and the cabinet are within arm reach
-- ⚠️ `PlaceObject` fails on the other sampled layouts: the wrist hits the door frame and the eef stops 0.12–0.32 m short of the interior centre — see **Known Limitations (System 1)**
+- ⚠️ `PlaceObject` fails on the other sampled layouts: the wrist hits the door frame and the eef stops 0.12–0.32 m short of the interior centre — the layout dependence that motivated the switch
 
 ### ⏳ Work-in-Progress / Todo
 
-- ⏳ Horizontal side grasp: approach the object from the side so it is held **in front of** the fingers rather than below them. This is the only way to push it past a door frame the wrist cannot enter (see the pitch measurement in Known Limitations)
-- ⏳ Mobile-base transport for layouts where the object and `env.cab` are more than one arm span apart (the base dims `[7:9]` do not converge under closed-loop control)
-- ⏳ Extend the mapper vocabulary (`开出抽屉`, `user picks tongs` without the `robot ` prefix)
+- ⏳ **Instruction folding onto the 18 atoms**: System2 emits free-form clauses; they must be mapped onto one of the 18 official phrasings before reaching GR00T. The catalog exists, the matcher does not
+- ⏳ **Decide the long-horizon form**: with an atomic-only checkpoint, "one scene, two consecutive stages" is unreachable. Either compose atoms across scenes (with `NavigateKitchen` as the connective), or obtain a composite-trained checkpoint
 - ⏳ Quantitative ablation study for hierarchical planning
-- ⏳ Collect simulation-run failure cases for further model iteration (per-step `obj` / `eef` / `inside` / `far` logging is already in place)
+- ⏳ Re-run the offline System2 evaluation after the `instr_exact` fix
+- ⏳ Explain the `lora_crop` contradiction: `instr_exact` is 3.9 points higher than `lora` while `obj_match` is 8.7 points lower
 
 ## Project Structure
 
 ```
 VLA-project/
 ├── robocasa/                     # RoboCasa source (editable install, includes 23 GB assets)
-├── robosuite/                    # Robosuite simulation dependency (editable install)
+├── robosuite/                    # Robosuite master + master-diff patch (editable install)
+├── docs/
+│   └── GR00T_SETUP_NOTES.md      # Build/restore notes, known pitfalls, System-1 boundary (§13)
+├── old_stuff/                    # Archived code, git-ignored
 ├── scripts/
 │   ├── __init__.py
-│   ├── annotate/
-│   │   ├── batch_annotate_robot_behavior.py
-│   │   └── batch_gen_subtask_list.py       # Offline VLM subtask annotation
-│   ├── data_export/
-│   │   └── robocasa_export_frames.py       # Export frames & raw jsonl from RoboCasa
-│   ├── data_utils/
-│   │   ├── build_train_index.py
+│   ├── data/
+│   │   ├── export_frames.py                # Export frames & raw jsonl from RoboCasa
+│   │   ├── gen_subtasks.py                 # Offline VLM subtask annotation
+│   │   ├── build_index.py
+│   │   ├── split_train_val.py              # Split dataset into train / val
 │   │   ├── check_jsonl.py                  # Jsonl dataset validity checker
-│   │   └── split_train_val.py              # Split dataset into train / val
+│   │   └── README.md
 │   ├── debug/
 │   │   └── check_render.py                 # Render sanity check, saves 3 camera PNGs
 │   ├── eval/
-│   │   └── val_batch_infer_system2.py      # Batch validation inference for System-2 planner
+│   │   ├── capture_robocasa_atomic_instructions.py  # Fill the atomic instruction catalog
+│   │   ├── eval_system1_gr00t_n15_atomic.py         # Standalone System-1 scoring
+│   │   └── eval_system2_offline.py                  # Offline System-2 scoring (instr_exact / obj_match)
 │   ├── planner/
-│   │   ├── rolling_closed_planner.py       # Offline state-aware rolling closed-loop replay evaluator
-│   │   ├── planner_online_runtime.py       # Online System-2 runtime: pick the first unfinished subtask
-│   │   └── subtask_to_robocasa_skill_mapper.py  # NL subtask -> heuristic skill config
+│   │   └── system2_qwen2vl_planner.py      # System-2 Qwen2-VL planner runtime
+│   ├── setup/
+│   │   ├── download_hf_data.py
+│   │   ├── extract_assets.py               # Unpack kitchen assets
+│   │   ├── arrange_assets.py               # Move unpacked assets into place
+│   │   ├── patch_eagle25_sdpa.py           # Replace flash-attn with SDPA
+│   │   ├── install_env.sh
+│   │   └── README.md
 │   ├── sim/
-│   │   ├── sim_closed_loop.py              # Real-simulator System2 -> mapper -> System1 loop
-│   │   └── system1_skill_executor.py       # Five heuristic RoboCasa atomic skills
+│   │   ├── system1_gr00t_n15_atomic.py          # GR00T N1.5 System-1 adapter (obs/action contract)
+│   │   ├── system1_gr00t_n15_atomic_checks.py   # Contract assertions for the adapter
+│   │   ├── sim_closed_loop.py                   # System2 -> instruction fold -> GR00T -> env.step
+│   │   ├── sim_atomic_probe.py                  # Score any RoboCasa env over N seeds (capability probe)
+│   │   ├── sim_restock_two_stage.py             # Per-object clause split + stage detector
+│   │   ├── dump_env_view.py                     # Scene inspection: inventory, geometry, camera PNGs
+│   │   ├── probe_restock_geometry.py            # Reach measurement for a scene
+│   │   └── robocasa_atomic_instruction_catalog.json  # The 18 atomic_seen official instructions
 │   └── train/
 │       └── train_lora_system2.py           # LoRA SFT training script for System2 subtask planner
 ├── tests/
-│   ├── assets/
 │   ├── __init__.py
 │   ├── test_qwen2vl_backbone.py             # Unit test for Qwen2-VL backbone
 │   ├── test_qwen2vl_video.py
@@ -305,6 +342,9 @@ VLA-project/
 └── vla_env_backup.yml                       # Conda environment backup
 ```
 
+> `robocasa/` and `robosuite/` are editable installs and are not tracked here; the
+> repo expects them beside the project root on the GPU box.
+
 ## Dataset Construction Workflow
 
 ### 1. Export raw episodes from RoboCasa simulator
@@ -313,7 +353,7 @@ Run frame export script to dump sampled frames and raw index jsonl.
 
 ```bash
 export PYTHONPATH=$PWD
-python scripts/data_export/robocasa_export_frames.py
+python scripts/data/export_frames.py
 ```
 
 Raw jsonl fields:
@@ -333,13 +373,13 @@ Raw jsonl fields:
 ```bash
 export PYTHONPATH=$PWD
 # Small test (3 episodes)
-python scripts/annotate/batch_gen_subtask_list.py \
+python scripts/data/gen_subtasks.py \
   --jsonl_path exported_frames/train.jsonl \
   --out_jsonl exported_frames/tmp_test.jsonl \
   --limit 3 \
   --device cpu
 # Full dataset annotation
-python scripts/annotate/batch_gen_subtask_list.py \
+python scripts/data/gen_subtasks.py \
   --jsonl_path exported_frames/train.jsonl \
   --out_jsonl exported_frames/train_episode_with_subtask_list.jsonl \
   --limit -1 \
@@ -355,7 +395,7 @@ The annotated output jsonl adds one new key:
 ### 3. Split train / val dataset
 
 ```bash
-python scripts/data_utils/split_train_val.py
+python scripts/data/split_train_val.py
 ```
 
 ### 4. Dataset quality check
@@ -367,7 +407,7 @@ wc -l exported_frames/train*.jsonl
 shuf -n 10 exported_frames/train_episode_with_subtask_list.jsonl
 ```
 
-Use `scripts/data_utils/check_jsonl.py` for automated format validation.
+Use `scripts/data/check_jsonl.py` for automated format validation.
 
 ## Quick Start
 
@@ -385,14 +425,16 @@ export PYTHONPATH=$PWD
 python scripts/train/train_lora_system2.py
 ```
 
-### 3. Offline rolling closed-loop replay for System-2 planner
+### 3. Offline rolling closed-loop replay for System-2 planner (archived)
 
-> This script replays historical episode frames from jsonl dataset, simulates System-2 high-level planning loop in offline mode.
-> Remember: embedding-based completion judge is only for offline simulation.
+> The replay evaluator now lives in `old_stuff/`. It scored completions with an
+> embedding-cosine judge, which the real-simulator loop replaced with
+> `env._check_success()`. The command below is kept as a record; check the
+> archived file's `argparse` before reusing it.
 
 ```bash
 export PYTHONPATH=.
-python scripts/planner/rolling_closed_planner.py \
+python old_stuff/pre_gr00t_planner/planner_offline_replay.py \
   --dataset-jsonl ./exported_frames/dataset_subtask_val.jsonl \
   --model-name "Qwen/Qwen2-VL-2B-Instruct" \
   --lora-path ./weights/system2_subtask_lora \
@@ -402,13 +444,17 @@ python scripts/planner/rolling_closed_planner.py \
   --sim-threshold 0.7
 ```
 
-Output: `rolling_closed_trace.jsonl` contains full step-wise trace for every episode.
+### 4. Offline scoring for the System-2 planner
 
-### 4. Batch validation inference for System-2 planner
+Scores the base model and the LoRA adapter(s) side by side on a validation split.
 
 ```bash
 export PYTHONPATH=$PWD
-python scripts/eval/val_batch_infer_system2.py
+python scripts/eval/eval_system2_offline.py \
+  --data ./exported_frames/dataset_subtask_val.jsonl \
+  --arms base,lora,lora_crop \
+  --limit 50 \
+  --output outputs/eval_system2.json
 ```
 
 ### 5. Verify the RoboCasa simulator
@@ -424,10 +470,13 @@ For the minimal `create_env` + `env.reset()` check, run the snippet in **Smoke t
 
 ```bash
 conda activate robocasa_env
-python scripts/sim/sim_closed_loop.py
+MUJOCO_GL=egl python -u scripts/sim/sim_closed_loop.py --seeds 0,1,2
 ```
 
-The loop plans with System2, maps the subtask to a heuristic skill, executes it in the simulator and reports the verdict from `env._check_success()`. Expect `PickObject ok ... rise +0.1xx m` for the pick; the place step currently ends in `PlaceObject failed: cabinet entry timeout` (see **Known Limitations (System 1)**).
+System2 reads one frame and plans, its phases are folded into a single official
+robocasa instruction, and the frozen GR00T policy executes it. The episode
+verdict comes from `env._check_success()`. `--seeds` takes a comma list; the
+trace goes to `--output-trace` (default `./outputs/sim_trace_v1.jsonl`).
 
 ### 7. Load dataset (used for SFT)
 `vla/datasets/robocasa_dataset.py` implements a PyTorch Dataset with sliding window sampling for long video episodes.
@@ -455,11 +504,11 @@ It supports two modes:
 
 ## Future Work Roadmap
 
-1. ✅ System-1 glue adapter: System-2 natural-language subtask → RoboCasa heuristic atomic skills (`scripts/planner/subtask_to_robocasa_skill_mapper.py`)
-2. ✅ Real-simulator runtime: `scripts/sim/sim_closed_loop.py` replaces the offline embedding completion judge with `env._check_success()`
-3. ✅ Full System-2 + System-1 closed loop inside RoboCasa: `PickObject` 4/4 sampled layouts, `PlaceObject` 1/4 (bounded by the door frame)
-4. Horizontal side grasp so the object is held in front of the fingers instead of below them — wrist pitch cannot do it, gravity re-levels a top-grasped object
-5. Mobile-base transport so layouts beyond one arm span are solvable
+1. ✅ System-1 glue adapter: System-2 natural-language subtask → one folded official robocasa instruction (`scripts/sim/sim_closed_loop.py`)
+2. ✅ Real-simulator runtime: `env._check_success()` replaces the offline embedding completion judge
+3. ✅ Frozen GR00T N1.5 executing inside RoboCasa (`atomic_seen/checkpoint-60000`)
+4. Map System-2's free-form clauses onto the 18 official instructions — the matcher, not the catalog, is the missing piece
+5. Pick the long-horizon form: compose atoms across scenes with `NavigateKitchen` as the connective, or obtain a composite-trained checkpoint
 6. Iterate System-2 LoRA fine-tuning based on closed-loop bad-case traces
 7. Run ablation experiments and collect quantitative simulation results
 8. Clean code, organize experiment logs and write project report
@@ -476,6 +525,8 @@ It supports two modes:
 | `ModuleNotFoundError: robosuite` in another env | robosuite only exists in `robocasa_env` | `conda activate robocasa_env` first |
 | `No such file: setup_macros.py` | looks for single-level `robosuite/scripts/`, real path is `robosuite/robosuite/scripts/` | run `python robosuite/robosuite/scripts/setup_macros.py` |
 | camera images come out `128 × 128`, too small for a VLM | robosuite default camera resolution | pass `camera_widths` / `camera_heights` to `create_env` |
+| `ValueError` on `gym.make`: split not allowed | `gym.make` defaults to `split="test"` | pass `split="target"` explicitly |
+| `MUJOCO_GL` crash, or black frames | EGL availability differs between rented instances; one box works, another does not | try `MUJOCO_GL=egl` first; where EGL is absent use `xvfb-run` (not installed everywhere) |
 
 Inspect the actual registered environment names with:
 
@@ -489,13 +540,15 @@ print(len(list(ALL_KITCHEN_ENVIRONMENTS)))
 
 ## Known Limitations (System 1)
 
-- `PlaceObject` succeeds only on layouts where the wrist can get through the door frame. Across sampled `PickPlaceCounterToCabinet` layouts the interior centre sits 0.44–0.47 m from the eef, and the `after push` residual is **0.134 m** on the passing layout versus **0.115 / 0.321 / 0.310 m** on the failing ones; on one layout the eef even ended 13.5 cm *above* its commanded height, the signature of contact with the cabinet face. The held object protrudes only ~6 cm past the fingers, so the reachable depth decides the outcome: it rests on the shelf when the release point clears the lip, and falls back onto the counter when it does not.
-- The release height itself is correct: `target_z = lo_z + half_z + 0.02` puts the object bottom 2 cm above the shelf, and the passing run settles at `z = 1.498 m` on a `1.46 m` shelf. An earlier hypothesis that the object was suspended 8 cm in mid-air was wrong — `obj.size` holds the **full** extents, so it has to be halved before use.
-- Wrist pitch is not a fix. `day` (`action[4]`) rotates the wrist at ~2.5°/step, but rotating while holding a top grasp lets the object swing back under the fingers: after ~30° of rotation the measured `obj − eef` offset goes from `[0.226, 0.053, −0.293]` to `[0.018, −0.007, −0.080]`. Gravity re-levels the object, so it never ends up in front of the hand. Getting the object ahead of the fingers requires a side grasp, i.e. a rewrite of the pick approach rather than a place tweak.
-- Mobile-base transport is not implemented. Episodes are reset onto layouts where both the object and `env.cab` are inside `0.55 m` of the eef (`build_env` checks both, `max_attempts` resets). Note this filter is necessary but not sufficient: a 0.45 m cabinet still failed, because the blocker is the door frame, not the distance.
-- `OpenSingleDoor` / `CloseSingleDoor` never ran successfully: the door handle cannot be resolved through the currently known RoboCasa attributes, and `_door_diagnostics()` prints every candidate name it tried. Cabinet doors are already open at reset, so this does not block the pick-and-place demo.
-- The mapper vocabulary does not cover `开出抽屉` or `user picks tongs` (a missing `robot ` prefix), and those subtasks abort the episode before System 1 is reached.
-- System2 currently plans a single subtask (`robot picks up tongs`) for this task, so the closed loop ends after the pick and the environment verdict stays `False` — the pick-and-place runs in this report call System 1 directly, two subtasks in sequence.
+The binding constraint is the training distribution, not the code.
+
+- **Only 18 tasks exist.** `atomic_seen` names the training set, and it is exactly the 18 tasks in `scripts/sim/robocasa_atomic_instruction_catalog.json`. Measured on 2026-12-03: in-list tasks score 2/3–3/3, out-of-list tasks score 0/3. There is no middle ground and no wording that bridges it.
+- **Composite scenes fail.** `SetupFrying` ran 1200 steps without moving the pan (`pan_burner_dist` fixed at 1.3156); `RestockPantry` scored 0/3 and still 0/3 after being hand-split into one clause per object; `PanTransfer` 0/3.
+- **Splitting a sentence does not create a skill.** `RestockPantry` was fed the plural instruction, then a single-clause version switched at the moment the first can landed. Both scored 0, because the scene is out of distribution. Reach was ruled out by measurement — one can sat 0.30 m from the end effector against a 0.85 m arm.
+- **No fine-grained knob work.** `TurnOnStove` is not in the 18 (only `TurnOffStove` is) and scores 0/3. Gripper-scale manipulation of small handles should not be assumed.
+- **Object shape decides grasp reliability within a task.** On `PickPlaceCounterToStove`, a mango succeeded while a cheese slice and a kebab skewer failed at the same instruction; on `PickPlaceStoveToCounter` an onion and garlic succeeded while a chicken drumstick failed. Round, blocky objects are reliable; flat or slender ones are not.
+- **Instruction text matters less than the image.** In the closed loop, a wrong object name (`apple` for `egg`) still succeeded. Do not read closed-loop success as evidence of instruction understanding.
+- **`split="target"` must be passed explicitly**, otherwise `gym.make` defaults to `"test"` and robocasa raises `ValueError`.
 
 ## Notes
 
@@ -507,7 +560,7 @@ print(len(list(ALL_KITCHEN_ENVIRONMENTS)))
 - Simulator verification lives in `scripts/debug/check_render.py`; the minimal env-reset check is kept as an inline snippet in this README
 - Running `scripts/debug/check_render.py` writes the three camera PNGs into the current working directory — `outputs/render_check/` is the intended place, and it is gitignored
 - This project is still work-in-progress, code and workflow keep updating
-- `rolling_closed_planner.py` is purely an **offline replay evaluation tool**, not the runtime for real simulator.
+- `planner_offline_replay.py` (archived) is purely an **offline replay evaluation tool**, not the runtime for real simulator.
 
 ## References
 
