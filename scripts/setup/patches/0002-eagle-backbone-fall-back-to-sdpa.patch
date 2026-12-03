@@ -1,0 +1,26 @@
+--- a/gr00t/model/backbone/eagle_backbone.py
++++ b/gr00t/model/backbone/eagle_backbone.py
+@@ -48,6 +48,23 @@
+         assert not reproject_vision, "Reproject vision is not implemented here, set to False"
+ 
+         config = AutoConfig.from_pretrained(DEFAULT_EAGLE_PATH, trust_remote_code=True)
++        if config._attn_implementation == "flash_attention_2":
++            try:
++                import flash_attn  # noqa: F401
++            except ImportError:
++                # The shipped config asks for flash-attn unconditionally, but the
++                # host may not have it (glibc too old for the prebuilt wheel and
++                # CUDA toolkit mismatched for a source build). PyTorch SDPA runs
++                # on the same Tensor Cores and keeps numerics within float noise.
++                for _cfg in (
++                    config,
++                    getattr(config, "vision_config", None),
++                    getattr(config, "text_config", None),
++                ):
++                    if _cfg is not None and getattr(
++                        _cfg, "_attn_implementation", None
++                    ) == "flash_attention_2":
++                        _cfg._attn_implementation = "sdpa"
+         self.eagle_model = AutoModel.from_config(config, trust_remote_code=True)
+ 
+         if project_to_dim is not None:

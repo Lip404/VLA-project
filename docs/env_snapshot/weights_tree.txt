@@ -1,0 +1,5 @@
+/root/weights:
+total 0
+lrwxrwxrwx 1 root root 41 Dec  3 09:18 Qwen2-VL-2B-Instruct -> /mnt/backup_20261201/Qwen2-VL-2B-Instruct
+lrwxrwxrwx 1 root root 45 Dec  3 09:18 gr00t_n15_atomic -> /mnt/backup_20261130/weights/gr00t_n15_atomic
+lrwxrwxrwx 1 root root 41 Dec  3 09:18 system2_subtask_lora -> /mnt/backup_20261201/system2_subtask_lora

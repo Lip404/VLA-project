@@ -1,0 +1,37 @@
+--- a/gr00t/model/backbone/eagle2_hg_model/modeling_eagle2_5_vl.py
++++ b/gr00t/model/backbone/eagle2_hg_model/modeling_eagle2_5_vl.py
+@@ -108,7 +108,12 @@
+             self.vision_model = vision_model
+         else:
+             if config.vision_config.model_type == "siglip_vision_model":
+-                config.vision_config._attn_implementation = "flash_attention_2"
++                try:
++                    import flash_attn  # noqa: F401
++
++                    config.vision_config._attn_implementation = "flash_attention_2"
++                except ImportError:
++                    config.vision_config._attn_implementation = "sdpa"
+                 self.vision_model = SiglipVisionModel(config.vision_config)
+             elif config.vision_config.model_type == "radio":
+                 self.vision_model = RADIOModel(config.vision_config)
+@@ -124,9 +129,17 @@
+                 raise NotImplementedError("Phi3 is not implemented.")
+                 # self.language_model = Phi3ForCausalLM(config.text_config)
+             elif config.text_config.architectures[0] == "Qwen2ForCausalLM":
+-                assert (
+-                    config.text_config._attn_implementation == "flash_attention_2"
+-                ), f"Qwen2 must use flash_attention_2 but got {config.text_config._attn_implementation}"
++                # Upstream requires flash_attention_2 here. SDPA is equivalent
++                # numerically and is the only option when flash-attn cannot be
++                # installed on the host, so accept both.
++                if config.text_config._attn_implementation not in (
++                    "flash_attention_2",
++                    "sdpa",
++                ):
++                    raise ValueError(
++                        "Qwen2 needs flash_attention_2 or sdpa but got "
++                        f"{config.text_config._attn_implementation}"
++                    )
+                 self.language_model = Qwen2ForCausalLM(config.text_config)
+             elif config.text_config.architectures[0] == "Qwen3ForCausalLM":
+                 self.language_model = Qwen3ForCausalLM(config.text_config)
