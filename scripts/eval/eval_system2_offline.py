@@ -29,6 +29,17 @@ Reading the numbers: if `base` already keeps the nouns and `lora` does not, the
 adapter is hurting. If `lora_crop` recovers nouns that `lora` loses, the limit
 is input resolution, not model capacity.
 
+Empty-output convention (2026-12-03)
+------------------------------------
+`fold_to_atomic_instruction` falls back to the raw instruction when the planner
+returns nothing, and the raw instruction almost always equals the annotation.
+That made a silent model score as perfect on `folded == annotation`. From this
+version on, the fold metrics are scored only on records that produced at least
+one subtask; empty outputs are counted separately in `empty_output_rate`, and
+`instr_probe` is reported so the denominator is visible. Numbers produced before
+this change (e.g. the 2026-12-01 run) are not comparable on `instr_exact_rate`
+and `instr_obj_rate`.
+
 Usage
 -----
     # 0) inspect an unknown dataset (do this first)
@@ -414,13 +425,14 @@ def run_arm(arm: str, dataset: Dataset, base_model: str, lora_path: str,
 
         folded = fold_to_atomic_instruction(subtasks, fallback=instruction)
         annotation = record["annotation"]
-        if annotation:
+        empty_output = not subtasks
+        if empty_output:
+            counters["empty_output"] += 1
+        if annotation and not empty_output:
             counters["instr_probe"] += 1
             same = normalise(folded) == normalise(annotation)
             counters["instr_exact"] += int(same)
             counters["instr_obj_ok"] += int(extract_obj([folded]) == extract_obj([annotation]))
-        else:
-            counters["instr_probe"] += 0
 
         if dump is not None:
             dump.write(json.dumps({
@@ -435,6 +447,7 @@ def run_arm(arm: str, dataset: Dataset, base_model: str, lora_path: str,
                 "gt_subtasks": gt,
                 "pred_obj": pred_obj,
                 "gt_obj": gt_obj,
+                "empty_output": empty_output,
             }, ensure_ascii=False) + "\n")
             dump.flush()
 
@@ -469,10 +482,13 @@ def summarise(arm: str, counters: Counter, latencies: List[float],
         "image_error": counters["image_error"],
         "parse_fail": counters["parse_fail"],
         "parse_fail_rate": ratio(counters["parse_fail"], counters["n"]),
+        "empty_output": counters["empty_output"],
+        "empty_output_rate": ratio(counters["empty_output"], counters["n"]),
         "count_match_rate": ratio(counters["count_match"], counters["count_probe"]),
         "order_match_rate": ratio(counters["order_match"], counters["order_probe"]),
         "obj_match_rate": ratio(counters["obj_match"], counters["obj_probe"]),
         "dest_match_rate": ratio(counters["dest_match"], counters["dest_probe"]),
+        "instr_probe": counters["instr_probe"],
         "instr_exact_rate": ratio(counters["instr_exact"], counters["instr_probe"]),
         "instr_obj_rate": ratio(counters["instr_obj_ok"], counters["instr_probe"]),
         "mean_latency_s": round(sum(latencies) / len(latencies), 3) if latencies else None,
@@ -488,8 +504,9 @@ def summarise(arm: str, counters: Counter, latencies: List[float],
     print(f"  subtask order match: {summary['order_match_rate']}")
     print(f"  object noun match  : {summary['obj_match_rate']}   <- closed-loop ceiling")
     print(f"  destination match  : {summary['dest_match_rate']}")
-    print(f"  folded == annotation: {summary['instr_exact_rate']}")
-    print(f"  folded obj correct : {summary['instr_obj_rate']}")
+    print(f"  empty output       : {summary['empty_output']} ({summary['empty_output_rate']})")
+    print(f"  folded == annotation: {summary['instr_exact_rate']}  (n={summary['instr_probe']}, non-empty only)")
+    print(f"  folded obj correct : {summary['instr_obj_rate']}  (n={summary['instr_probe']})")
     print(f"  mean latency       : {summary['mean_latency_s']}s")
     if summary["confusion_obj"]:
         print("  top obj confusions :")
@@ -505,9 +522,9 @@ def print_comparison(summaries: List[Dict[str, Any]]) -> None:
     header = f"{'metric':<24}" + "".join(f"{s['arm']:>14}" for s in summaries)
     print(header)
     print("-" * len(header))
-    for key in ("n", "parse_fail_rate", "count_match_rate", "order_match_rate",
-                "obj_match_rate", "dest_match_rate", "instr_obj_rate",
-                "instr_exact_rate", "mean_latency_s"):
+    for key in ("n", "parse_fail_rate", "empty_output_rate", "count_match_rate",
+                "order_match_rate", "obj_match_rate", "dest_match_rate",
+                "instr_obj_rate", "instr_exact_rate", "mean_latency_s"):
         row = f"{key:<24}"
         for summary in summaries:
             value = summary.get(key)
