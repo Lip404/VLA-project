@@ -26,7 +26,7 @@ die() { printf '\033[31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 [ -d "$WORK/drive/MyDrive" ] || \
   die "Drive is not mounted. Run drive.mount('/content/drive') first."
 
-log "1/4 system libraries"
+log "1/6 system libraries"
 # These cannot live inside the conda tarball: libGL and libEGL are loaded by
 # MuJoCo at runtime from the system paths, not from site-packages.
 apt-get update -qq
@@ -35,7 +35,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
   >/dev/null 2>&1
 echo "ok"
 
-log "2/4 conda env from Drive"
+log "2/6 conda env from Drive"
 if [ -x "$ENV_PATH/bin/python" ]; then
   echo "already at $ENV_PATH, skipping unpack"
 else
@@ -46,7 +46,7 @@ else
 fi
 "$ENV_PATH/bin/python" -V || die "restored python does not run — wrong unpack path?"
 
-log "3/4 source trees"
+log "3/6 source trees"
 if [ -d "$WORK/gr00t_stack/gr00t_robocasa" ] && [ -d "$WORK/gr00t_stack/robocasa" ]; then
   echo "already present, skipping unpack"
 else
@@ -57,7 +57,76 @@ ls "$WORK/gr00t_stack"
 # These two trees are referenced by the editable installs baked into the env
 # tarball. Their paths are as fixed as the env's own.
 
-log "4/4 repo"
+log "4/6 big files (3D assets + both checkpoints, in parallel)"
+# Everything below is public and re-downloadable, so none of it lives on Drive.
+# They are fetched concurrently because each is network-bound: run in sequence
+# this step costs about 12 minutes, run together about 6.
+ASSETS_DIR="$WORK/gr00t_stack/robocasa/robocasa/models/assets"
+CKPT_DIR="${CKPT_DIR:-$WORK/weights}"
+mkdir -p "$CKPT_DIR"
+
+PY="$ENV_PATH/bin/python"
+
+fetch_assets() {
+  # The source tarball carries code only: robocasa ships its meshes, textures
+  # and object models as a separate ~11 GB Box download. Without this the env
+  # builds fine and then dies at reset() with FileNotFoundError on some
+  # .../cabinet_panels/*/model.xml.
+  if [ -d "$ASSETS_DIR/fixtures" ] && [ -n "$(ls -A "$ASSETS_DIR/fixtures" 2>/dev/null)" ]; then
+    echo "[assets] already present"; return 0
+  fi
+  echo "[assets] downloading ~11 GB"
+  echo y | "$PY" -m robocasa.scripts.download_kitchen_assets --type all
+}
+
+fetch_gr00t() {
+  local target="$CKPT_DIR/gr00t_n15_atomic"
+  if [ -f "$target/config.json" ]; then echo "[gr00t] already present"; return 0; fi
+  echo "[gr00t] downloading ~7.6 GB"
+  "$PY" - "$CKPT_DIR" <<'PY'
+import sys, os, shutil
+from huggingface_hub import snapshot_download
+dst = os.path.join(sys.argv[1], "gr00t_n15_atomic")
+staging = "/tmp/_hf_gr00t"
+p = snapshot_download(
+    "robocasa/robocasa365_checkpoints",
+    local_dir=staging,
+    allow_patterns=["gr00t_n1-5/foundation_model_learning/target_posttraining/atomic_seen/checkpoint-60000/*"],
+    ignore_patterns=["*optimizer.pt"],
+)
+# the repo nests the checkpoint five levels deep; flatten it so the path
+# matches the source machine: weights/gr00t_n15_atomic/config.json
+src = os.path.join(p, "gr00t_n1-5/foundation_model_learning/target_posttraining/atomic_seen/checkpoint-60000")
+shutil.rmtree(dst, ignore_errors=True)
+shutil.copytree(src, dst)
+shutil.rmtree(staging, ignore_errors=True)
+print("[gr00t] ->", dst)
+PY
+}
+
+fetch_qwen() {
+  local target="$CKPT_DIR/Qwen2-VL-2B-Instruct"
+  if [ -f "$target/config.json" ]; then echo "[qwen] already present"; return 0; fi
+  echo "[qwen] downloading ~7.2 GB"
+  "$PY" - "$CKPT_DIR" <<'PY'
+import sys, os
+from huggingface_hub import snapshot_download
+snapshot_download("Qwen/Qwen2-VL-2B-Instruct",
+                  local_dir=os.path.join(sys.argv[1], "Qwen2-VL-2B-Instruct"))
+PY
+}
+
+fetch_assets & p1=$!
+fetch_gr00t  & p2=$!
+fetch_qwen    & p3=$!
+rc=0
+wait $p1 || rc=1
+wait $p2 || rc=1
+wait $p3 || rc=1
+[ $rc -eq 0 ] || die "one or more big-file downloads failed, re-run to resume"
+du -sh "$ASSETS_DIR" "$CKPT_DIR/gr00t_n15_atomic" "$CKPT_DIR/Qwen2-VL-2B-Instruct"
+
+log "5/6 repo"
 if [ -d "$PROJECT_ROOT/.git" ]; then
   git -C "$PROJECT_ROOT" fetch -q origin "$BRANCH"
   git -C "$PROJECT_ROOT" checkout -q "$BRANCH"
@@ -67,17 +136,24 @@ else
 fi
 git -C "$PROJECT_ROOT" rev-parse --short HEAD
 
+log "6/6 smoke test"
+export MUJOCO_GL=egl
+"$PY" "$PROJECT_ROOT/scripts/debug/check_render.py" 2>&1 | tail -6
+
 cat <<EOF
 
 restored. call the interpreter by absolute path, no conda activate needed:
 
   $ENV_PATH/bin/python
 
-smoke test:
+weights now live at:
 
-  export MUJOCO_GL=egl
-  $ENV_PATH/bin/python $PROJECT_ROOT/scripts/debug/check_render.py
+  $CKPT_DIR/gr00t_n15_atomic        (8 files, ~7.6 GB)
+  $CKPT_DIR/Qwen2-VL-2B-Instruct    (~7.2 GB)
 
-checkpoints are not in this restore (too large for Drive). fetch them per
-session and point SYMLINK or the eval script at them before running inference.
+Both are flat directories with config.json at the top — the same layout the
+source machine used, so scripts can point straight at them.
+
+Still missing by design: system2_subtask_lora (33 MB, self-trained, no public
+copy). It is small enough to keep on Drive and outlive every restart.
 EOF
