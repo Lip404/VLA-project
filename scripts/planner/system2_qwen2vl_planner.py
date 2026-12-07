@@ -50,6 +50,8 @@ from safetensors.torch import load_file
 from transformers import AutoProcessor, Qwen2VLForConditionalGeneration
 from peft import PeftModel
 
+from scripts.paths import system2_base, system2_lora
+
 PROMPT_TEMPLATE = (
     "Given the scene image, finish this long\u2011horizon robot task: {instruction}. "
     "Output the sub\u2011task list as a valid JSON array only."
@@ -121,8 +123,8 @@ class System2Qwen2VLPlanner:
 
     def __init__(
         self,
-        base_model: str = "/root/weights/Qwen2-VL-2B-Instruct",
-        lora_path: Optional[str] = "/root/weights/system2_subtask_lora",
+        base_model: str = system2_base(),
+        lora_path: Optional[str] = system2_lora(),
         device: str = "cuda",
     ) -> None:
         self.processor = AutoProcessor.from_pretrained(base_model)

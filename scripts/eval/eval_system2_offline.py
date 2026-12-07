@@ -83,6 +83,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.paths import system2_base, system2_lora
 from scripts.planner.system2_qwen2vl_planner import (  # noqa: E402
     PROMPT_TEMPLATE,
     System2Qwen2VLPlanner,
@@ -540,8 +541,8 @@ def main() -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", required=True, help="validation jsonl")
     parser.add_argument("--image-root", default="", help="root for relative image paths")
-    parser.add_argument("--base-model", default="/root/weights/Qwen2-VL-2B-Instruct")
-    parser.add_argument("--lora-path", default="/root/weights/system2_subtask_lora")
+    parser.add_argument("--base-model", default=system2_base())
+    parser.add_argument("--lora-path", default=system2_lora())
     parser.add_argument("--arms", default="base,lora,lora_crop")
     parser.add_argument("--limit", type=int, default=0, help="evaluate only the first N records")
     parser.add_argument("--max-new-tokens", type=int, default=128)

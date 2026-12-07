@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -33,12 +34,13 @@ import robocasa  # noqa: F401
 
 from robocasa.utils.env_utils import convert_action
 
+from scripts.paths import gr00t_ckpt
 from scripts.sim.system1_gr00t_n15_atomic import Gr00tN15AtomicSystem1
 
-CHECKPOINT = (
-    "/root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/"
-    "target_posttraining/atomic_seen/checkpoint-60000"
-)
+# Two layouts are in circulation (matpool nested, colab flattened). scripts/paths
+# detects which one is present; GR00T_CKPT still wins if you need to point
+# somewhere unusual.
+CHECKPOINT = os.environ.get("GR00T_CKPT") or gr00t_ckpt()
 
 
 def run_one(args: argparse.Namespace, seed: int) -> dict:
@@ -50,7 +52,7 @@ def run_one(args: argparse.Namespace, seed: int) -> dict:
     print(f"[seed {seed}] instruction={instruction!r}", flush=True)
 
     policy = Gr00tN15AtomicSystem1(
-        model_path=CHECKPOINT,
+        model_path=args.model_path or CHECKPOINT,
         denoising_steps=4,
         device=args.device,
         replan_steps=args.replan_steps,
@@ -110,6 +112,11 @@ def main() -> None:
     parser.add_argument("--split", default="target")
     parser.add_argument("--replan-steps", type=int, default=5)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument(
+        "--model-path",
+        default=None,
+        help=f"checkpoint dir; defaults to $GR00T_CKPT or {CHECKPOINT}",
+    )
     parser.add_argument("--output", default=None)
     args = parser.parse_args()
 

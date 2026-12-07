@@ -50,6 +50,7 @@ import gymnasium as gym  # noqa: F401  (registers robocasa envs on import)
 import robocasa  # noqa: F401
 from PIL import Image
 
+from scripts.paths import gr00t_ckpt, system2_base, system2_lora
 from scripts.planner.system2_qwen2vl_planner import (
     System2Qwen2VLPlanner,
     fold_to_atomic_instruction,
@@ -209,12 +210,9 @@ def main() -> None:
     ENV_NAME = "PickPlaceCounterToCabinet"
     SPLIT = "target"
 
-    CHECKPOINT = (
-        "/root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/"
-        "target_posttraining/atomic_seen/checkpoint-60000"
-    )
-    SYSTEM2_BASE = "/root/weights/Qwen2-VL-2B-Instruct"
-    SYSTEM2_LORA = "/root/weights/system2_subtask_lora"
+    CHECKPOINT = gr00t_ckpt()
+    SYSTEM2_BASE = system2_base()
+    SYSTEM2_LORA = system2_lora()
     CATALOG_PATH = "scripts/sim/robocasa_atomic_instruction_catalog.json"
 
 

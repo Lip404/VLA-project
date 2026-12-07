@@ -11,14 +11,16 @@ The policy drives the episode continuously (no System-2 subtask boundary);
 this script measures the checkpoint's raw atomic success rate before the
 hierarchical loop is wired on top.
 
-Usage (on the card, inside `robocasa_env`):
+Usage:
 
-    export MUJOCO_GL=glx
-    xvfb-run -a -s "-screen 0 1280x1024x24" python \
-        scripts/eval/eval_system1_gr00t_n15_atomic.py \
-        --checkpoint /root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/target_posttraining/atomic_seen/checkpoint-60000 \
+    export MUJOCO_GL=egl          # glx + xvfb was only needed on the matpool box
+    python scripts/eval/eval_system1_gr00t_n15_atomic.py \
         --env-name PickPlaceCounterToCabinet \
         --n-episodes 5
+
+The checkpoint is located by scripts/paths.gr00t_ckpt(), which handles both the
+nested matpool layout and the flattened Colab one. Override with --checkpoint or
+$GR00T_CKPT when the weights live somewhere else.
 
 Optional instruction injection test: pass `--instruction` to override the
 wrapper annotation with a System2-style free-form sentence.
@@ -43,6 +45,8 @@ import robocasa  # noqa: F401
 
 from robocasa.utils.env_utils import convert_action
 
+from scripts.paths import gr00t_ckpt
+
 from scripts.sim.system1_gr00t_n15_atomic import (
     Gr00tN15AtomicSystem1,
     LANGUAGE_KEY,
@@ -52,7 +56,11 @@ from scripts.sim.system1_gr00t_n15_atomic_checks import judge_subtask
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", required=True, help="local GR00T checkpoint dir")
+    parser.add_argument(
+        "--checkpoint",
+        default=None,
+        help="local GR00T checkpoint dir; defaults to $GR00T_CKPT or the auto-detected layout",
+    )
     parser.add_argument("--env-name", default="PickPlaceCounterToCabinet")
     parser.add_argument("--split", default="target", choices=["pretrain", "target"])
     parser.add_argument("--n-episodes", type=int, default=5)
@@ -146,7 +154,7 @@ def main() -> None:
     np.random.seed(args.seed)
 
     policy = Gr00tN15AtomicSystem1(
-        model_path=args.checkpoint,
+        model_path=args.checkpoint or os.environ.get("GR00T_CKPT") or gr00t_ckpt(),
         embodiment_tag="new_embodiment",
         denoising_steps=args.denoising_steps,
         device=args.device,

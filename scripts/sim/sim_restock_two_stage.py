@@ -39,12 +39,10 @@ import robocasa  # noqa: F401
 from robocasa.utils import object_utils as OU
 from robocasa.utils.env_utils import convert_action
 
+from scripts.paths import gr00t_ckpt
 from scripts.sim.system1_gr00t_n15_atomic import Gr00tN15AtomicSystem1
 
-CHECKPOINT = (
-    "/root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/"
-    "target_posttraining/atomic_seen/checkpoint-60000"
-)
+CHECKPOINT = gr00t_ckpt()
 
 # One clause per can. Deliberately identical wording for both stages: after the
 # first can leaves the counter only one canned-food object remains in view, so
