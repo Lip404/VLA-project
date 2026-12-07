@@ -167,10 +167,10 @@ between runtimes.
 
 | item | source | note |
 |------|--------|------|
-| GR00T `atomic_seen/checkpoint-60000` | netdisk backup `/mnt/backup_20261130/weights/gr00t_n15_atomic` | 7.2 GB, two shards, 550 M DiT params |
-| Qwen2-VL-2B-Instruct | HuggingFace `Qwen/Qwen2-VL-2B-Instruct` | ~4 GB, `scripts/setup/download_hf_data.py` |
-| `system2_subtask_lora` | local, from the Mac | 33 MB, top-level 4 files |
-| kitchen assets | HuggingFace, via `scripts/setup/extract_assets.py` then `arrange_assets.py` | 23 GB; this is the slowest step on a fresh box |
+| GR00T `atomic_seen/checkpoint-60000` | HuggingFace `robocasa/robocasa365_checkpoints`, subpath `gr00t_n1-5/foundation_model_learning/target_posttraining/atomic_seen/checkpoint-60000` | 7.6 GB, 8 files once `optimizer.pt` is excluded. `target_only/` and the 10p/30p variants sit beside it under similar names — filtering on `*atomic_seen*` picks the wrong one |
+| Qwen2-VL-2B-Instruct | HuggingFace `Qwen/Qwen2-VL-2B-Instruct` | 7.2 GB, 14 files, flat repo root |
+| `system2_subtask_lora` | Drive `VLA-assets/system2_subtask_lora.tar.gz` | 33 MB, self-trained, top-level 4 files. The only weight with no public copy |
+| kitchen assets | Box, via `python -m robocasa.scripts.download_kitchen_assets --type all` | 11 GB compressed → 23 GB on disk; 60–88 MB/s from Colab, the fastest step of the whole restore |
 
 huggingface.co is unreachable from mainland networks; `hf-mirror.com` works but
 ignores tokens. On Colab the direct route works, so the mirror detour is

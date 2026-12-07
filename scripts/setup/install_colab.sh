@@ -229,11 +229,16 @@ fi
 
 cat <<'NEXT'
 
-Environment stage done. Next, in order (docs/ENVIRONMENT_REPRODUCTION.md §8):
+Environment stage done. Nothing else to run by hand:
 
-  1. export MUJOCO_GL=egl          # or xvfb-run + MUJOCO_GL=glx if EGL fails
-  2. python scripts/debug/check_render.py
-  3. python scripts/sim/sim_atomic_probe.py --env robocasa/OpenCabinet --seeds 0,1,2
-     expect 2/3 — this is the regression test against the old box
-  4. download the checkpoint and assets (§7) before running anything heavier
+  bash scripts/setup/restore_colab.sh
+
+That script is idempotent. It sees this env already built and the source trees
+already unpacked, so it skips straight to fetching the 3D assets, both
+checkpoints and the System-2 LoRA, then runs the render smoke test.
+
+Then the regression probe (docs/ENVIRONMENT_REPRODUCTION.md §8):
+
+  python scripts/sim/sim_atomic_probe.py --env robocasa/OpenCabinet --seeds 0,1,2
+  # expect 2/3 against the old box
 NEXT

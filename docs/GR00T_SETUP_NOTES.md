@@ -330,8 +330,9 @@ PY
 
 1. ~~System2 base model `Qwen/Qwen2-VL-2B-Instruct` (~4 GB) not downloaded yet.
    Needs a `pull_qwen.py` following the `pull_files.py` IPv4 recipe, target
-   `/root/weights/Qwen2-VL-2B-Instruct`.~~ Done 2026-12-01 with
-   `scripts/setup/download_hf_data.py --repo Qwen/Qwen2-VL-2B-Instruct`.
+   `/root/weights/Qwen2-VL-2B-Instruct`.~~ Done 2026-12-01, and again on Colab
+   2026-12-07 with a plain `huggingface_hub.snapshot_download`, 14 files in
+   3 min 08 s.
 2. ~~System2 LoRA weights still exist only on the Mac
    (`weights/system2_subtask_lora/`), not uploaded, so the closed loop has
    never run end to end.~~ Done 2026-12-01: slim package (33 MB, top-level 4

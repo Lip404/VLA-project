@@ -301,11 +301,9 @@ VLA-project/
 │   ├── planner/
 │   │   └── system2_qwen2vl_planner.py      # System-2 Qwen2-VL planner runtime
 │   ├── setup/
-│   │   ├── download_hf_data.py
-│   │   ├── extract_assets.py               # Unpack kitchen assets
-│   │   ├── arrange_assets.py               # Move unpacked assets into place
-│   │   ├── patch_eagle25_sdpa.py           # Replace flash-attn with SDPA
-│   │   ├── install_env.sh
+│   │   ├── install_colab.sh                # Cold build on a fresh Colab runtime (~90 min)
+│   │   ├── restore_colab.sh                # Rebuild a session from Drive (~13 min)
+│   │   ├── patches/                        # SDPA patches + robosuite overlay
 │   │   └── README.md
 │   ├── sim/
 │   │   ├── system1_gr00t_n15_atomic.py          # GR00T N1.5 System-1 adapter (obs/action contract)

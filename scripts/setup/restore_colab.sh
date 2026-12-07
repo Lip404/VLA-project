@@ -26,7 +26,7 @@ die() { printf '\033[31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 [ -d "$WORK/drive/MyDrive" ] || \
   die "Drive is not mounted. Run drive.mount('/content/drive') first."
 
-log "1/6 system libraries"
+log "1/7 system libraries"
 # These cannot live inside the conda tarball: libGL and libEGL are loaded by
 # MuJoCo at runtime from the system paths, not from site-packages.
 apt-get update -qq
@@ -35,7 +35,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
   >/dev/null 2>&1
 echo "ok"
 
-log "2/6 conda env from Drive"
+log "2/7 conda env from Drive"
 if [ -x "$ENV_PATH/bin/python" ]; then
   echo "already at $ENV_PATH, skipping unpack"
 else
@@ -46,7 +46,7 @@ else
 fi
 "$ENV_PATH/bin/python" -V || die "restored python does not run — wrong unpack path?"
 
-log "3/6 source trees"
+log "3/7 source trees"
 if [ -d "$WORK/gr00t_stack/gr00t_robocasa" ] && [ -d "$WORK/gr00t_stack/robocasa" ]; then
   echo "already present, skipping unpack"
 else
@@ -57,7 +57,7 @@ ls "$WORK/gr00t_stack"
 # These two trees are referenced by the editable installs baked into the env
 # tarball. Their paths are as fixed as the env's own.
 
-log "4/6 big files (3D assets + both checkpoints, in parallel)"
+log "4/7 big files (3D assets + both checkpoints, in parallel)"
 # Everything below is public and re-downloadable, so none of it lives on Drive.
 # They are fetched concurrently because each is network-bound: run in sequence
 # this step costs about 12 minutes, run together about 6.
@@ -126,7 +126,22 @@ wait $p3 || rc=1
 [ $rc -eq 0 ] || die "one or more big-file downloads failed, re-run to resume"
 du -sh "$ASSETS_DIR" "$CKPT_DIR/gr00t_n15_atomic" "$CKPT_DIR/Qwen2-VL-2B-Instruct"
 
-log "5/6 repo"
+log "5/7 system2 LoRA"
+# The only weight we cannot re-download: it is self-trained, 33 MB. It lives on
+# Drive because it is too small to be worth a CDN hop and too precious to lose.
+LORA_DIR="$CKPT_DIR/system2_subtask_lora"
+if [ -f "$LORA_DIR/adapter_model.safetensors" ]; then
+  echo "already present"
+elif [ -f "$ASSETS/system2_subtask_lora.tar.gz" ]; then
+  mkdir -p "$LORA_DIR"
+  tar -xzf "$ASSETS/system2_subtask_lora.tar.gz" -C "$LORA_DIR"
+  echo "restored adapter: $(du -sh "$LORA_DIR" | cut -f1)"
+else
+  echo "[warn] $ASSETS/system2_subtask_lora.tar.gz not found."
+  echo "       System-1 inference works without it; System-2 will not."
+fi
+
+log "6/7 repo"
 if [ -d "$PROJECT_ROOT/.git" ]; then
   git -C "$PROJECT_ROOT" fetch -q origin "$BRANCH"
   git -C "$PROJECT_ROOT" checkout -q "$BRANCH"
@@ -136,7 +151,7 @@ else
 fi
 git -C "$PROJECT_ROOT" rev-parse --short HEAD
 
-log "6/6 smoke test"
+log "7/7 smoke test"
 export MUJOCO_GL=egl
 "$PY" "$PROJECT_ROOT/scripts/debug/check_render.py" 2>&1 | tail -6
 
@@ -148,12 +163,10 @@ restored. call the interpreter by absolute path, no conda activate needed:
 
 weights now live at:
 
-  $CKPT_DIR/gr00t_n15_atomic        (8 files, ~7.6 GB)
-  $CKPT_DIR/Qwen2-VL-2B-Instruct    (~7.2 GB)
+  $CKPT_DIR/gr00t_n15_atomic        (8 files, ~7.6 GB)   public, re-downloaded
+  $CKPT_DIR/Qwen2-VL-2B-Instruct    (~7.2 GB)            public, re-downloaded
+  $CKPT_DIR/system2_subtask_lora    (33 MB)              self-trained, from Drive
 
-Both are flat directories with config.json at the top — the same layout the
-source machine used, so scripts can point straight at them.
-
-Still missing by design: system2_subtask_lora (33 MB, self-trained, no public
-copy). It is small enough to keep on Drive and outlive every restart.
+The two public ones are flat directories with config.json at the top — the same
+layout the source machine used, so scripts can point straight at them.
 EOF
