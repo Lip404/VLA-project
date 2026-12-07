@@ -257,7 +257,8 @@ whole, leaving `cabinet_panels` at 12 entries instead of 63.
     grep -c load_model_on_init /root/venv_robocasa/lib/python3.10/site-packages/robosuite/environments/manipulation/manipulation_env.py
     ```
 
-    Four occurrences means the patch is in place.
+    Three occurrences means the patch is in place. The stock wheel has zero, so
+    a zero here means the overlay never landed.
 
 16. **`gym.make` defaults `split` to `"test"`, which robocasa rejects.**
     `RoboCasaGymEnv.__init__` defaults to `split="test"` while
