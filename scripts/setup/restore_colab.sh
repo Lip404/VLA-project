@@ -72,7 +72,14 @@ fetch_assets() {
   # and object models as a separate ~11 GB Box download. Without this the env
   # builds fine and then dies at reset() with FileNotFoundError on some
   # .../cabinet_panels/*/model.xml.
-  if [ -d "$ASSETS_DIR/fixtures" ] && [ -n "$(ls -A "$ASSETS_DIR/fixtures" 2>/dev/null)" ]; then
+  #
+  # The guard has to name a file that only the big download provides. It used to
+  # test "assets/fixtures exists and is non-empty", which the source tree itself
+  # satisfies: it ships a 3.5 MB stub of that directory, so the check passed and
+  # the download was skipped, and the render died exactly as if nothing had been
+  # fetched. CabinetDoorPanel003 is one of the meshes carried only by the zip.
+  local marker="$ASSETS_DIR/fixtures/cabinets/cabinet_panels/CabinetDoorPanel003/model.xml"
+  if [ -f "$marker" ]; then
     echo "[assets] already present"; return 0
   fi
   echo "[assets] downloading ~11 GB"
