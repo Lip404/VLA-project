@@ -26,7 +26,7 @@ die() { printf '\033[31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 [ -d "$WORK/drive/MyDrive" ] || \
   die "Drive is not mounted. Run drive.mount('/content/drive') first."
 
-log "1/7 system libraries"
+log "1/8 system libraries"
 # These cannot live inside the conda tarball: libGL and libEGL are loaded by
 # MuJoCo at runtime from the system paths, not from site-packages.
 apt-get update -qq
@@ -35,7 +35,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
   >/dev/null 2>&1
 echo "ok"
 
-log "2/7 conda env from Drive"
+log "2/8 conda env from Drive"
 if [ -x "$ENV_PATH/bin/python" ]; then
   echo "already at $ENV_PATH, skipping unpack"
 else
@@ -46,7 +46,7 @@ else
 fi
 "$ENV_PATH/bin/python" -V || die "restored python does not run — wrong unpack path?"
 
-log "3/7 source trees"
+log "3/8 source trees"
 if [ -d "$WORK/gr00t_stack/gr00t_robocasa" ] && [ -d "$WORK/gr00t_stack/robocasa" ]; then
   echo "already present, skipping unpack"
 else
@@ -57,7 +57,7 @@ ls "$WORK/gr00t_stack"
 # These two trees are referenced by the editable installs baked into the env
 # tarball. Their paths are as fixed as the env's own.
 
-log "4/7 big files (3D assets + both checkpoints, in parallel)"
+log "4/8 big files (3D assets + both checkpoints, in parallel)"
 # Everything below is public and re-downloadable, so none of it lives on Drive.
 # They are fetched concurrently because each is network-bound: run in sequence
 # this step costs about 12 minutes, run together about 6.
@@ -133,7 +133,7 @@ wait $p3 || rc=1
 [ $rc -eq 0 ] || die "one or more big-file downloads failed, re-run to resume"
 du -sh "$ASSETS_DIR" "$CKPT_DIR/gr00t_n15_atomic" "$CKPT_DIR/Qwen2-VL-2B-Instruct"
 
-log "5/7 system2 LoRA"
+log "5/8 system2 LoRA"
 # The only weight we cannot re-download: it is self-trained, 33 MB. It lives on
 # Drive because it is too small to be worth a CDN hop and too precious to lose.
 LORA_DIR="$CKPT_DIR/system2_subtask_lora"
@@ -148,7 +148,7 @@ else
   echo "       System-1 inference works without it; System-2 will not."
 fi
 
-log "6/7 repo"
+log "6/8 repo"
 if [ -d "$PROJECT_ROOT/.git" ]; then
   git -C "$PROJECT_ROOT" fetch -q origin "$BRANCH"
   git -C "$PROJECT_ROOT" checkout -q "$BRANCH"
@@ -158,7 +158,38 @@ else
 fi
 git -C "$PROJECT_ROOT" rev-parse --short HEAD
 
-log "7/7 smoke test"
+log "7/8 gr00t SDPA patches"
+# The source tarball on Drive is the *unpatched* tree: no flash-attn lives in
+# this image, so without these three patches the policy dies on import with
+# ModuleNotFoundError while loading radio_model.py. install_colab.sh has always
+# applied them; restore silently did not, which is why a restored session could
+# render fine and still fail the moment it tried to load GR00T.
+#
+# Order matters: patch first, then clear the cache. transformers copies the
+# .py files from DEFAULT_EAGLE_PATH into ~/.cache/huggingface/modules/
+# transformers_modules/eagle2_hg_model at import time and reuses that copy
+# forever, so a stale cache silently shadows a freshly patched tree.
+GR00T_SRC="$WORK/gr00t_stack/gr00t_robocasa"
+PATCH_DIR="$PROJECT_ROOT/scripts/setup/patches"
+for p in "$PATCH_DIR"/000*.patch; do
+  [ -f "$p" ] || continue
+  name=$(basename "$p")
+  if patch -p1 -d "$GR00T_SRC" --dry-run -s < "$p" >/dev/null 2>&1; then
+    patch -p1 -d "$GR00T_SRC" -s < "$p"
+    echo "applied  $name"
+  elif patch -p1 -d "$GR00T_SRC" --dry-run -R -s < "$p" >/dev/null 2>&1; then
+    echo "already  $name"
+  else
+    echo "[fail] cannot apply $name — the source tree differs from the patched one"
+  fi
+done
+rm -rf "$HOME/.cache/huggingface/modules/transformers_modules/eagle2_hg_model"
+echo "cleared transformers_modules cache"
+grep -c "flash_attn_unpadded_qkvpacked_func = None" \
+  "$GR00T_SRC/gr00t/model/backbone/eagle2_hg_model/radio_model.py" \
+  | xargs -I{} echo "radio_model.py patch marker: {} (expect 1)"
+
+log "8/8 smoke test"
 export MUJOCO_GL=egl
 "$PY" "$PROJECT_ROOT/scripts/debug/check_render.py" 2>&1 | tail -6
 
