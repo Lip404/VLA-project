@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vla-project"
+version = "0.1.0"
+description = "Hierarchical VLA agent: a Qwen2-VL planner (System 2) driving a frozen GR00T N1.5 executor (System 1) in RoboCasa"
+readme = "README.md"
+requires-python = ">=3.10"
+# Deliberately empty. The simulator and GR00T stack only work with an exact set
+# of pinned versions, recorded in docs/ENVIRONMENT_REPRODUCTION.md and installed by
+# scripts/setup/install_colab.sh. Declaring loose pins here would let `pip install`
+# "fix" a working environment. Install this package with `--no-deps`.
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["vla*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["robocasa", "robosuite", "outputs", "exported_frames"]
+
+[tool.ruff.lint]
+# pyflakes (unused names, undefined names) plus syntax errors; deliberately quiet.
+select = ["E4", "E7", "E9", "F"]
