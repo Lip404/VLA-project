@@ -157,6 +157,10 @@ else
   git clone -q -b "$BRANCH" "$REPO" "$PROJECT_ROOT"
 fi
 git -C "$PROJECT_ROOT" rev-parse --short HEAD
+# Make `import vla` work from any directory. --no-deps: the pinned stack in the
+# restored env must not be touched. Non-fatal: scripts also run from the repo root.
+"$PY" -m pip install -q -e "$PROJECT_ROOT" --no-deps \
+  || echo "WARN: editable install failed; run scripts from $PROJECT_ROOT instead"
 
 log "7/8 gr00t SDPA patches"
 # The source tarball on Drive is the *unpatched* tree: no flash-attn lives in
@@ -191,7 +195,7 @@ grep -c "flash_attn_unpadded_qkvpacked_func = None" \
 
 log "8/8 smoke test"
 export MUJOCO_GL=egl
-"$PY" "$PROJECT_ROOT/scripts/debug/check_render.py" 2>&1 | tail -6
+(cd "$PROJECT_ROOT" && PYTHONPATH="$PROJECT_ROOT" "$PY" scripts/sim/check_render.py --output-dir outputs/render_check) 2>&1 | tail -6
 
 cat <<EOF
 

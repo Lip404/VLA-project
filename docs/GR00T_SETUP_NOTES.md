@@ -96,7 +96,7 @@ du -sh /root/weights/gr00t_n15_atomic                # 7.1G
 ```bash
 export MUJOCO_GL=glx
 xvfb-run -a -s "-screen 0 1280x1024x24" python -u \
-  scripts/eval/eval_system1_gr00t_n15_atomic.py \
+  scripts/eval/eval_system1_atomic_success.py \
   --checkpoint /root/weights/gr00t_n15_atomic/gr00t_n1-5/foundation_model_learning/target_posttraining/atomic_seen/checkpoint-60000 \
   --env-name PickPlaceCounterToCabinet \
   --n-episodes 5 --max-steps 750 --replan-steps 5 --denoising-steps 4 \
@@ -338,7 +338,7 @@ PY
    never run end to end.~~ Done 2026-12-01: slim package (33 MB, top-level 4
    files) copied to `/root/weights/system2_subtask_lora`; loading caveats in
    section 11, first closed loop in section 12.
-3. ~~Offline instruction capture (`capture_robocasa_atomic_instructions.py`) not
+3. ~~Offline instruction capture (`capture_atomic_instruction_catalog.py`) not
    run; 17 of 18 catalog entries still have `canonical_instruction: null`.~~
    Done 2026-12-03: 18/18 captured on the card, catalog rewritten at
    `schema_version: 2`; results and the boundary they imply are in section 13.
@@ -392,14 +392,14 @@ Diagnosis order that actually settles it:
 
 Working fix: remap the names, then copy every tensor with `param.copy_()`.
 Result: `copied: 392 of 392`. Implemented in
-`scripts/planner/system2_qwen2vl_planner.py` (`_remap_key`, `_load_adapter`).
+`vla/system2/qwen2vl_lora_planner.py` (`remap_adapter_key`, `_load_adapter`).
 
 Adapter spec: 392 tensors, 9,232,384 params, fp32
 (9,232,384 x 4 ~ 36.93 MB, matches the file size), `adapter_model.safetensors`
 = 36,986,952 bytes, r=8 / alpha=16 / dropout=0.05. Text layers only: the
 Qwen2-VL visual tower uses a fused `qkv`, so it has no `q_proj` and no LoRA.
 
-Inference prompt must be reproduced verbatim from `train_lora_system2.py`:
+Inference prompt must be reproduced verbatim from `train_system2_planner_lora.py`:
 one image, one user turn, no system prompt, both hyphens are U+2011
 (non-breaking). Any other prompt is out of distribution.
 
@@ -414,11 +414,11 @@ budget. Five seeds, same env `PickPlaceCounterToCabinet`.
 Run (on the card, from `/root/VLA-project`):
 
     export MUJOCO_GL=glx
-    xvfb-run -a -s "-screen 0 1280x1024x24" python -u scripts/sim/sim_closed_loop.py --seeds 0,1,2,3,4
+    xvfb-run -a -s "-screen 0 1280x1024x24" python -u scripts/sim/run_hierarchical_closed_loop.py --seeds 0,1,2,3,4
 
 Result: `3/5 (0.60)`. The System1-only baseline is `6/10 (0.60)`.
 
-A second run over seeds 0, 1, 2 scored `3/3` (`old_stuff/logs_20261203/loop_check.log`).
+A second run over seeds 0, 1, 2 scored `3/3` (log kept locally by the author, not in the repo).
 Its trace carries `canonical=None` on every episode, which says v1 builds the
 instruction from the fixed template above and never consults the catalog at
 runtime. That is exactly the gap the matcher has to close.
@@ -466,8 +466,8 @@ misleading here; read `utime` / `stime` from `/proc/<pid>/stat` instead.
 The frozen checkpoint is `atomic_seen/checkpoint-60000`. `atomic_seen` is not a
 quality label — it names the training distribution. The 18 tasks below are that
 distribution, captured on 2026-12-03 with
-`scripts/eval/capture_robocasa_atomic_instructions.py` and stored in
-`scripts/sim/robocasa_atomic_instruction_catalog.json`.
+`scripts/sim/capture_atomic_instruction_catalog.py` and stored in
+`configs/atomic_instruction_catalog.json`.
 
 Anything outside this list is out of distribution. No instruction phrasing,
 prompt engineering or extra steps will rescue it, because the skill was never
@@ -496,7 +496,7 @@ Out-of-list tasks:
 The split is total: in-list 2/3–3/3, out-of-list 0. Nothing in between.
 
 Every row above has a per-episode trace behind it, archived under
-`old_stuff/outputs_20261203/` (git-ignored, local only): one `probe_<Task>.jsonl`
+The original probe outputs were local-only and are not in the repo: one `probe_<Task>.jsonl`
 per task with `steps_run` and `outcome` per seed, the two `setup_frying_baseline*`
 records, and `views/` holding the camera frames that showed the pan sitting on
 the counter rather than inside the cabinet.

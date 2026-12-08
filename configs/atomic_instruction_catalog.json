@@ -1,0 +1,146 @@
+{
+  "schema_version": 3,
+  "description": "Canonical RoboCasa atomic instruction catalog for GR00T instruction alignment. Maps atomic task names to the official task-description strings the frozen N1.5 checkpoint was conditioned on. Used later to translate free-form System2 subtask sentences into official phrasing before they reach the policy.",
+  "embodiment_tag": "new_embodiment",
+  "data_config": "panda_omron",
+  "source": "robocasa.utils.dataset_registry TARGET_TASKS.atomic_seen (18 tasks)",
+  "instruction_key": "annotation.human.task_description",
+  "captured_at": "2026-12-03",
+  "capture_command": "MUJOCO_GL=egl python -u scripts/sim/capture_atomic_instruction_catalog.py --catalog configs/atomic_instruction_catalog.json",
+  "capture_note": "Captured on the rented A100 (hostname wymGb6) by resetting every task through the gym wrapper with split=target and seeds 0,1,2, then reading obs[annotation.human.task_description]. 18/18 tasks resolved. MUJOCO_GL=egl replaces the xvfb+glx path documented in the capture script because xvfb is not installed on the card.",
+  "scope_note": "These 18 entries are the complete atomic_seen training distribution of the frozen checkpoint. Any RoboCasa task outside this list is out of distribution and will not be solved by this policy regardless of instruction wording. Verified empirically on 2026-12-03: RestockPantry, PanTransfer, SetupFrying and TurnOnStove all scored 0 across seeds, while in-list tasks scored 2/3 to 3/3.",
+  "instruction_variance_note": "9 of the 18 tasks change wording across seeds 0-2 (capture_status: varies); 9 are stable (ok). Variation is not limited to object nouns: OpenDrawer flips left/right, TurnOffStove flips the burner, OpenCabinet flips door/doors, NavigateKitchen flips the destination fixture, and SlideDishwasherRack flips in/out, which reverses the action. A matcher must therefore compare structure (verb plus source and destination fixture) and must not assume one canonical string per task, nor that the object noun carries the meaning.",
+  "atomic_seen": [
+    {
+      "task_name": "CloseBlenderLid",
+      "canonical_instruction": "Close the lid blender by securely placing the lid on top.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "CloseFridge",
+      "canonical_instruction": "Close the fridge door.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "CloseToasterOvenDoor",
+      "canonical_instruction": "Close the toaster oven door.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "CoffeeSetupMug",
+      "canonical_instruction": "Pick the mug from the counter and place it under the coffee machine dispenser.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "NavigateKitchen",
+      "canonical_instruction": "Navigate to the fridge.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Navigate to the fridge.",
+        "Navigate to the sink."
+      ]
+    },
+    {
+      "task_name": "OpenCabinet",
+      "canonical_instruction": "Open the cabinet door.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Open the cabinet door.",
+        "Open the cabinet doors."
+      ]
+    },
+    {
+      "task_name": "OpenDrawer",
+      "canonical_instruction": "Open the left drawer.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Open the left drawer.",
+        "Open the right drawer."
+      ]
+    },
+    {
+      "task_name": "OpenStandMixerHead",
+      "canonical_instruction": "Open the stand mixer head.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "PickPlaceCounterToCabinet",
+      "canonical_instruction": "Pick the cucumber from the counter and place it in the cabinet.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Pick the cucumber from the counter and place it in the cabinet.",
+        "Pick the cup from the counter and place it in the cabinet.",
+        "Pick the egg from the counter and place it in the cabinet."
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToStove",
+      "canonical_instruction": "Pick the cheese from the plate and place it in the pan.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Pick the cheese from the plate and place it in the pan.",
+        "Pick the kebab skewer from the plate and place it in the pan.",
+        "Pick the mango from the plate and place it in the pan."
+      ]
+    },
+    {
+      "task_name": "PickPlaceDrawerToCounter",
+      "canonical_instruction": "Pick the measuring cup from the drawer and place it on the counter.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Pick the measuring cup from the drawer and place it on the counter.",
+        "Pick the peeler from the drawer and place it on the counter.",
+        "Pick the rolling pin from the drawer and place it on the counter."
+      ]
+    },
+    {
+      "task_name": "PickPlaceSinkToCounter",
+      "canonical_instruction": "Pick the bell pepper from the sink and place it on the plate located on the counter.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Pick the bell pepper from the sink and place it on the plate located on the counter.",
+        "Pick the carrot from the sink and place it on the plate located on the counter.",
+        "Pick the milk from the sink and place it on the plate located on the counter."
+      ]
+    },
+    {
+      "task_name": "PickPlaceToasterToCounter",
+      "canonical_instruction": "Place the toasted item on a plate.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "SlideDishwasherRack",
+      "canonical_instruction": "Fully slide the top dishwasher rack out.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Fully slide the top dishwasher rack in.",
+        "Fully slide the top dishwasher rack out."
+      ]
+    },
+    {
+      "task_name": "TurnOffStove",
+      "canonical_instruction": "Turn off the front center burner of the stove.",
+      "capture_status": "varies",
+      "observed_variants": [
+        "Turn off the front center burner of the stove.",
+        "Turn off the front right burner of the stove.",
+        "Turn off the rear right burner of the stove."
+      ]
+    },
+    {
+      "task_name": "TurnOnElectricKettle",
+      "canonical_instruction": "Press down the lever to turn on the electric kettle.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "TurnOnMicrowave",
+      "canonical_instruction": "Press the start button on the microwave.",
+      "capture_status": "ok"
+    },
+    {
+      "task_name": "TurnOnSinkFaucet",
+      "canonical_instruction": "Turn on the sink faucet.",
+      "capture_status": "ok"
+    }
+  ]
+}

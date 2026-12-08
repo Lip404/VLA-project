@@ -11,7 +11,7 @@ Two entry points. Pick one by situation, not by order.
 ## restore_colab.sh — the one you use every day
 
 Colab wipes `/content` on every reconnect, so every session starts by getting
-the working state back. This script does that in seven steps and is idempotent:
+the working state back. This script does that in eight steps and is idempotent:
 anything already present is skipped, so a half-finished run can simply be
 re-run.
 

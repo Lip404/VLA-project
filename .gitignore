@@ -226,14 +226,10 @@ tests/assets/
 # Auto-generated annotation outputs
 anno_outputs/
 
+# Project: generated data, weights and the two source trees installed beside the repo
 exported_frames/
+outputs/
+weights/
 robocasa/
 robosuite/
-*.yml
-
-weights/
-outputs/old_stuff/
-old_stuff/
-outputs/
-exported_frames/
-robocasa/models/assets/
+vla_env_backup.yml

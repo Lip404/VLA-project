@@ -239,6 +239,6 @@ checkpoints and the System-2 LoRA, then runs the render smoke test.
 
 Then the regression probe (docs/ENVIRONMENT_REPRODUCTION.md §8):
 
-  python scripts/sim/sim_atomic_probe.py --env robocasa/OpenCabinet --seeds 0,1,2
+  python scripts/sim/probe_atomic_task.py --env robocasa/OpenCabinet --seeds 0,1,2
   # expect 2/3 against the old box
 NEXT
