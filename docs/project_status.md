@@ -65,3 +65,14 @@ A hand-coded skill executor (PickObject, PlaceObject, NavigateTo, OpenSingleDoor
 - Different sliding window sizes for long video
 - Prompt template variants for subtask decomposition
 - Different cosine similarity thresholds (offline-only)
+
+## Local backup of historical experiment data
+
+Raw logs and outputs from the 2026-12-03 System-1 probing are not in this repository. They are kept on the author's Mac only, at `~/VLA_backup/old_stuff_20261208`:
+
+- `logs_20261203/`: probe and baseline logs (`probe_*.log`, `loop_check.log`, `restock_two_stage.log`, ...)
+- `outputs_20261203/`: per-task `probe_*.jsonl` traces and the `views/` camera frames
+- `on_card_20261203/`: the on-card capture and baseline scripts
+- `pre_gr00t_planner/README.md` and `download_aigen_objs.py` (a resumable asset downloader)
+
+The conclusions drawn from them are in `docs/system1_limitations.md` and `docs/GR00T_SETUP_NOTES.md`. This copy is not backed up elsewhere.
