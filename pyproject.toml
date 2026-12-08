@@ -9,7 +9,7 @@ description = "Hierarchical VLA agent: a Qwen2-VL planner (System 2) driving a f
 readme = "README.md"
 requires-python = ">=3.10"
 # Deliberately empty. The simulator and GR00T stack only work with an exact set
-# of pinned versions, recorded in docs/ENVIRONMENT_REPRODUCTION.md and installed by
+# of pinned versions, recorded in docs/environment_reproduction.md and installed by
 # scripts/setup/install_colab.sh. Declaring loose pins here would let `pip install`
 # "fix" a working environment. Install this package with `--no-deps`.
 dependencies = []

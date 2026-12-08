@@ -20,10 +20,10 @@ Checkpoint: `atomic_seen/checkpoint-60000` (located by `vla.paths.gr00t_ckpt()`)
 16-D state, 12-D action, horizon 16, 4 denoising steps, `panda_omron`.
 
 - ✅ Adapter runs on one A100-40GB with `MUJOCO_GL=egl`; GPU memory settles at ~11.4 GB per run
-- ✅ flash-attn removed and replaced by PyTorch SDPA through three in-package edits — see `docs/GR00T_SETUP_NOTES.md` §7 pitfall 14 (reinstalling gr00t discards them)
+- ✅ flash-attn removed and replaced by PyTorch SDPA through three in-package edits — see `docs/gr00t_setup_notes.md` §7 pitfall 14 (reinstalling gr00t discards them)
 - ✅ Closed loop reaches **3/3** on `PickPlaceCounterToCabinet` and re-checks at 2/3 on a later run
 - ✅ Instruction catalog captured: **18/18** atomic_seen tasks resolved to their official phrasing (`configs/atomic_instruction_catalog.json`, schema v3, per-task `capture_status` plus observed variants)
-- ✅ Capability boundary measured with `scripts/sim/probe_atomic_task.py`: **in-list tasks 2/3–3/3, out-of-list tasks 0/3** — see `docs/GR00T_SETUP_NOTES.md` §13
+- ✅ Capability boundary measured with `scripts/sim/probe_atomic_task.py`: **in-list tasks 2/3–3/3, out-of-list tasks 0/3** — see `docs/gr00t_setup_notes.md` §13
 - ❌ Out-of-list composite tasks do not work and cannot be made to work by rewording: `SetupFrying` 0/1 (pan never moved), `RestockPantry` 0/3 as shipped and 0/1 when hand-split per object, `PanTransfer` 0/3, `TurnOnStove` 0/3
 
 ### 🗄️ Previous System-1: heuristic execution (removed)
@@ -75,4 +75,4 @@ Raw logs and outputs from the 2026-12-03 System-1 probing are not in this reposi
 - `on_card_20261203/`: the on-card capture and baseline scripts
 - `pre_gr00t_planner/README.md` and `download_aigen_objs.py` (a resumable asset downloader)
 
-The conclusions drawn from them are in `docs/system1_limitations.md` and `docs/GR00T_SETUP_NOTES.md`. This copy is not backed up elsewhere.
+The conclusions drawn from them are in `docs/system1_limitations.md` and `docs/gr00t_setup_notes.md`. This copy is not backed up elsewhere.

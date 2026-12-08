@@ -1,6 +1,6 @@
 # Local environments (training and simulator)
 
-For the Colab rebuild see `docs/ENVIRONMENT_REPRODUCTION.md` and `scripts/setup/`.
+For the Colab rebuild see `docs/environment_reproduction.md` and `scripts/setup/`.
 
 ## 1. VLA training environment (`vla_env`)
 

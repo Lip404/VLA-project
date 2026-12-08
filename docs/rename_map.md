@@ -28,6 +28,8 @@ Branch `refactor/cleanup`. History is preserved: files were moved with `git mv`,
 | `scripts/data/check_jsonl.py` | `scripts/data/05_inspect_dataset_sample.py` |
 | `scripts/data/README.md` | `docs/data_pipeline.md` (step order corrected: the real order is export, index, annotate, split, inspect) |
 | `scripts/train/train_lora_system2.py` | `scripts/train/train_system2_planner_lora.py` |
+| `docs/ENVIRONMENT_REPRODUCTION.md` | `docs/environment_reproduction.md` |
+| `docs/GR00T_SETUP_NOTES.md` | `docs/gr00t_setup_notes.md` |
 
 Output file names changed too: `sim_trace_v1.jsonl` is now `closed_loop_trace.jsonl`,
 `eval_gr00t_atomic_trace.jsonl` is now `eval_system1_atomic_trace.jsonl`.

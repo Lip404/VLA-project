@@ -31,7 +31,7 @@ that actually matter, with why:
 |---------|---------|------------------|
 | `torch` | 2.7.1+cu126 | gr00t 1.1.0 expects 2.7.x; cu126 matches the driver |
 | `transformers` | 4.51.3 | the LoRA and the eagle2 backbone were built against this |
-| `peft` | 0.17.0 | tensor names shift between peft versions (see GR00T_SETUP_NOTES §11) |
+| `peft` | 0.17.0 | tensor names shift between peft versions (see gr00t_setup_notes §11) |
 | `numpy` | 2.2.5 | robosuite/robocasa are on numpy 2.x here, not 1.x |
 | `mujoco` | 3.3.1 | robosuite 1.5.2 expects this |
 | `gymnasium` | 1.0.0 | **do not let anything downgrade it to 0.29.1** |
@@ -155,7 +155,7 @@ idempotent enough to re-run after a runtime reset. The order matters:
 
 Step 3 must come before 4–6, and every `pip install -e` must carry `--no-deps`,
 or robocasa's loose pins downgrade `gymnasium`, `protobuf`, `tianshou` and `av`
-and gr00t stops importing. That is pitfall 4 in `GR00T_SETUP_NOTES.md`.
+and gr00t stops importing. That is pitfall 4 in `gr00t_setup_notes.md`.
 
 ## 7. Weights and assets
 
@@ -205,7 +205,7 @@ box produced, so any deviation means the rebuild differs somewhere.
    Colab has `xvfb` installable and its EGL support varies by GPU generation. If
    EGL fails with `libEGL` errors, fall back to
    `xvfb-run -a -s "-screen 0 1280x1024x24"` with `MUJOCO_GL=glx`. This is
-   pitfall 1 in `GR00T_SETUP_NOTES.md`: probe, do not assume.
+   pitfall 1 in `gr00t_setup_notes.md`: probe, do not assume.
 4. **Disk.** 23 GB assets + 7.2 GB checkpoint + 4 GB VLM ≈ 35 GB. A free T4
    runtime has ~78 GB, so it fits, but only once — do not keep two copies.
 5. **GPU memory.** One run needs ~11.4 GB. A T4 has 16 GB and will work but

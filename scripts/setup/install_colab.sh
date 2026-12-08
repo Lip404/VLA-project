@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install_colab.sh — rebuild the GR00T / RoboCasa environment on a Colab runtime.
 #
-# Unverified on Colab as of 2026-12-03 (see docs/ENVIRONMENT_REPRODUCTION.md).
+# Unverified on Colab as of 2026-12-03 (see docs/environment_reproduction.md).
 # Every stage is skippable so a failed run does not force a full restart:
 #   SKIP_APT=1 SKIP_CONDA=1 SKIP_TORCH=1 SKIP_SIM=1 SKIP_GR00T=1 SKIP_CHECK=1
 #
@@ -9,7 +9,7 @@
 #   bash scripts/setup/install_colab.sh
 #
 # Assumes the GR00T and robocasa sources are already unpacked under $WORK
-# (see docs/ENVIRONMENT_REPRODUCTION.md section 2), because both are pinned
+# (see docs/environment_reproduction.md section 2), because both are pinned
 # trees, not upstream clones.
 
 set -uo pipefail
@@ -182,7 +182,7 @@ if [ "${SKIP_GR00T:-0}" != "1" ]; then
   done
 
   # trust_remote_code caches a copy of the model code; the patches are useless
-  # until it is cleared (GR00T_SETUP_NOTES pitfall 14)
+  # until it is cleared (gr00t_setup_notes pitfall 14)
   rm -rf "$HOME/.cache/huggingface/modules/transformers_modules/eagle2_hg_model"
   echo "cleared transformers_modules cache"
 else
@@ -237,7 +237,7 @@ That script is idempotent. It sees this env already built and the source trees
 already unpacked, so it skips straight to fetching the 3D assets, both
 checkpoints and the System-2 LoRA, then runs the render smoke test.
 
-Then the regression probe (docs/ENVIRONMENT_REPRODUCTION.md §8):
+Then the regression probe (docs/environment_reproduction.md §8):
 
   python scripts/sim/probe_atomic_task.py --env robocasa/OpenCabinet --seeds 0,1,2
   # expect 2/3 against the old box

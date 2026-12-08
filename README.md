@@ -37,7 +37,7 @@ Details and naming rules: `docs/project_structure.md`.
 python -m pip install -e . --no-deps      # makes `import vla` work from anywhere
 ```
 
-`--no-deps` is on purpose: the simulator / GR00T stack needs exact pinned versions that `scripts/setup/` installs. On Colab, `scripts/setup/restore_colab.sh` does everything including this step (see `scripts/setup/README.md`). Other environments: `docs/local_environment_setup.md`, `docs/ENVIRONMENT_REPRODUCTION.md`.
+`--no-deps` is on purpose: the simulator / GR00T stack needs exact pinned versions that `scripts/setup/` installs. On Colab, `scripts/setup/restore_colab.sh` does everything including this step (see `scripts/setup/README.md`). Other environments: `docs/local_environment_setup.md`, `docs/environment_reproduction.md`.
 
 Check where the code expects weights: `python -m vla.paths`.
 
@@ -81,7 +81,8 @@ Every script accepts `--help`. The dataset pipeline is in `docs/data_pipeline.md
 | `docs/robocasa_control_facts.md` | observation schema and control facts measured on PandaOmron |
 | `docs/troubleshooting.md` | setup errors and fixes |
 | `docs/data_pipeline.md` | the five data scripts |
-| `docs/GR00T_SETUP_NOTES.md`, `docs/ENVIRONMENT_REPRODUCTION.md` | how the GR00T / simulator environment was built and verified |
+| `docs/README.md` | index of all documents |
+| `docs/gr00t_setup_notes.md`, `docs/environment_reproduction.md` | how the GR00T / simulator environment was built and verified |
 
 ## Notes
 

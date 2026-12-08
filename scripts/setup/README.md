@@ -58,7 +58,7 @@ bash scripts/setup/install_colab.sh --pack      # tar the env to Drive afterward
 ```
 
 It is sectioned and skippable (`--from N`), so a failure in one stage does not
-force a rebuild of the ones before it. Read `docs/ENVIRONMENT_REPRODUCTION.md`
+force a rebuild of the ones before it. Read `docs/environment_reproduction.md`
 first: it records why each version is pinned and which six things break if the
 pins drift.
 

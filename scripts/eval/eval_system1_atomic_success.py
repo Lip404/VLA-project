@@ -5,7 +5,7 @@ Multi-episode success-rate evaluation for the frozen GR00T N1.5 atomic
 policy, driven through the project adapter.
 
 This mirrors the verified one-episode setup recorded in
-`docs/GR00T_SETUP_NOTES.md`: data config `panda_omron`, embodiment
+`docs/gr00t_setup_notes.md`: data config `panda_omron`, embodiment
 `new_embodiment`, denoising steps 4, action horizon 16, task horizon 750.
 The policy drives the episode continuously (no System-2 subtask boundary);
 this script measures the checkpoint's raw atomic success rate before the
