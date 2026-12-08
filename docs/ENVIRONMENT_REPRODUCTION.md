@@ -184,10 +184,10 @@ layer is wrong.
 1. `python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` — expect `2.7.1+cu126 True`
 2. `python -c "import robosuite, robocasa; print(robosuite.__version__, robocasa.__version__)"` — expect `1.5.2 1.0.1`
 3. `grep -c load_model_on_init ...` — expect 3 in `manipulation_env.py` (0 means the overlay missed; section 4)
-4. render check: `python scripts/debug/check_render.py` — writes three PNGs, proves the GL backend works
+4. render check: `python scripts/sim/check_render.py` — writes three PNGs, proves the GL backend works
 5. `python -c "import gr00t"` then load the policy on one dummy batch — proves the three patches survived
-6. `python scripts/sim/sim_atomic_probe.py --env robocasa/OpenCabinet --seeds 0,1,2` — expect **2/3**; this is the cheapest end-to-end proof that the checkpoint, the instruction path and the simulator all agree
-7. `python scripts/sim/sim_closed_loop.py --seeds 0,1,2` — expect around 3/3 on `PickPlaceCounterToCabinet`
+6. `python scripts/sim/probe_atomic_task.py --env robocasa/OpenCabinet --seeds 0,1,2` — expect **2/3**; this is the cheapest end-to-end proof that the checkpoint, the instruction path and the simulator all agree
+7. `python scripts/sim/run_hierarchical_closed_loop.py --seeds 0,1,2` — expect around 3/3 on `PickPlaceCounterToCabinet`
 
 Step 6 doubles as the regression test: 2/3 on `OpenCabinet` is the number the old
 box produced, so any deviation means the rebuild differs somewhere.

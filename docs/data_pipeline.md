@@ -1,26 +1,44 @@
 # Data pipeline
 
-Run every script from the repository root. They resolve `exported_frames/`
-relative to the current working directory, not relative to the file.
+Five numbered scripts in `scripts/data/`, run in this order from the repository
+root. Each one reads what the previous one wrote; `exported_frames/` is
+git-ignored.
 
-## Order
+| Step | Script | Reads | Writes |
+|---|---|---|---|
+| 1 | `01_export_episode_frames.py` | robocasa lerobot dataset (`--lerobot-root`) | `exported_frames/episode_*/` (frames + `anno.json`) |
+| 2 | `02_build_episode_index.py` | the episode directories | `exported_frames/train.jsonl` |
+| 3 | `03_annotate_episode_subtasks.py` | `train.jsonl` | `train_episode_with_subtask_list.jsonl` (adds `subtask_list`) |
+| 4 | `04_split_train_val.py` | the file from step 3 | `dataset_subtask_train.jsonl`, `dataset_subtask_val.jsonl` (seed 42, 10 percent validation) |
+| 5 | `05_inspect_dataset_sample.py` | any jsonl | prints the first record and opens its first image |
 
-1. `export_frames.py` - robocasa lerobot dataset -> `exported_frames/episode_*/`
-2. `gen_subtasks.py` - Qwen2-VL-2B over the exported frames ->
-   `exported_frames/train_episode_with_subtask_list.jsonl`
-3. `build_index.py` - episode dirs + `anno.json` -> `exported_frames/train.jsonl`
-4. `split_train_val.py` -> `dataset_subtask_train.jsonl` /
-   `dataset_subtask_val.jsonl` (seed 42, 10 percent validation)
-5. `check_jsonl.py` - spot-check the first record and its first image
+Every script has `--help`. Paths are relative to the current directory, so run
+them from the repository root.
 
-## Caveats
+## Notes
 
-- `export_frames.py` and `split_train_val.py` hardcode
-  `/Users/qianliaopeng/VLA_local/VLA-project`. Change them before running on
-  another machine.
-- `export_frames.py` and `gen_subtasks.py` default to CPU. Move to CUDA before
-  any real run.
+- Step 3 defaults to `--device cpu`. Use `--device cuda` on a GPU; on Apple
+  Silicon keep `cpu` because MPS crashes on multi-frame Qwen2-VL inference.
 - This pipeline produced the v1 subtask labels. For the v2 retrain the labels
   should come from robocasa's own `language_instruction`, not from a VLM: using
   the model to write its own training targets imports its hallucinations
   (observed: `egg` reported as `apple`).
+- Training then runs `scripts/train/train_system2_planner_lora.py`, which uses
+  the same prompt as inference (`vla/system2/prompts.py`).
+
+## Record fields
+
+`train.jsonl` (step 2):
+
+| Field | Description |
+| --- | --- |
+| episode_id | Unique identifier for a robot episode |
+| image_paths | Ordered list of frame paths |
+| language_instruction | High-level natural language task instruction |
+| anno_path | Path to the original simulation annotation json |
+
+Step 3 adds one field:
+
+| New field | Description |
+| --- | --- |
+| subtask_list | VLM-generated ordered subtask sequence, `List[str]` |

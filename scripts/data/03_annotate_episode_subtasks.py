@@ -1,4 +1,4 @@
-"""Step 3: label every episode with an ordered subtask list using Qwen2-VL.
+r"""Step 3: label every episode with an ordered subtask list using Qwen2-VL.
 
 Reads exported_frames/train.jsonl and adds a `subtask_list` field to each row.
 On Apple Silicon use --device cpu: MPS segfaults on multi-frame Qwen2-VL inference.
