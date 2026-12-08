@@ -2,6 +2,7 @@
 
 | File | Read it when |
 | --- | --- |
+| `code_map.md` | you want to know what every folder and file does, and how they call each other (written in Chinese) |
 | `project_structure.md` | you add code: where it goes and how to name it |
 | `project_status.md` | you want to know what works, what does not, and what is next |
 | `system1_limitations.md` | you need the 18-task boundary and the measurements behind it |
