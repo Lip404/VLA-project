@@ -40,39 +40,12 @@ from typing import Any, Dict
 
 from vla.data.jsonl_io import write_jsonl
 from vla.paths import gr00t_ckpt
+from vla.sim.drawer_chain import stage1_done, stage2_done, stage_sentences
 from vla.sim.observations import read_task_instruction
 from vla.sim.robocasa_env import make_env, reset_env
 from vla.sim.rollout import run_rollout
 
 ENV_NAME = "robocasa/OpenDrawer"
-OBJ = "drawer_obj"
-
-
-# ------------------------------------------------------------ stage predicates
-def stage1_done(env) -> bool:
-    """Drawer fully open: same rule as OpenDrawer._check_success."""
-    u = env.unwrapped
-    state = u.drawer.get_door_state(env=u)
-    return all(v >= 0.95 for v in state.values())
-
-
-def stage2_done(env) -> bool:
-    """Object out of the drawer, resting on a counter, gripper released."""
-    from robocasa.utils import object_utils as OU
-
-    u = env.unwrapped
-    try:
-        return bool(OU.check_obj_any_counter_contact(u, OBJ) and OU.gripper_obj_far(u, OBJ))
-    except Exception:  # noqa: BLE001 - a failing predicate means "not done"
-        return False
-
-
-def stage_sentences(env, stage1: str) -> Dict[str, str]:
-    u = env.unwrapped
-    obj = u.get_obj_lang(obj_name=OBJ)
-    s2 = f"Pick the {obj} from the drawer and place it on the counter."
-    whole = f"{stage1.rstrip('.')}, then {s2[0].lower()}{s2[1:]}"
-    return {"stage1": stage1, "stage2": s2, "whole": whole}
 
 
 # ------------------------------------------------------------ simulator-only check
@@ -84,9 +57,12 @@ def check_scene(seed: int, split: str) -> dict:
     rec = {"seed": seed, **sent,
            "initial_stage1": stage1_done(env), "initial_stage2": stage2_done(env)}
     # Sanity: force the drawer open and check that the stage-1 predicate flips.
+    # Drawer.open_door defaults to partial_open=True, which scales min/max by 0.3,
+    # so the drawer would stop at 30% and stage 1 (>= 95%) would correctly stay
+    # false. partial_open=False opens it to the full range.
     try:
         u = env.unwrapped
-        u.drawer.open_door(env=u, min=1.0, max=1.0)
+        u.drawer.open_door(env=u, min=1.0, max=1.0, partial_open=False)
         u.sim.forward()
         rec["after_forced_open_stage1"] = stage1_done(env)
     except Exception as exc:  # noqa: BLE001
