@@ -55,6 +55,7 @@ def run_rollout(
     before_step: Optional[BeforeStep] = None,
     after_step: Optional[AfterStep] = None,
     action_converter: Optional[Callable[[np.ndarray], Any]] = None,
+    success_fn: Optional[Callable[[Any, Dict[str, Any]], bool]] = None,
 ) -> RolloutResult:
     """Run one episode and report how it ended.
 
@@ -71,6 +72,8 @@ def run_rollout(
             (progress logging).
         action_converter: flat action vector -> dict the env expects. Defaults
             to robocasa's `convert_action`.
+        success_fn: `(env, info) -> bool` replacing the env's own verdict. Used by
+            multi-stage experiments, where the env's task is only the first stage.
     """
     convert = action_converter or _default_action_converter()
     plan: Deque[np.ndarray] = collections.deque()
@@ -95,7 +98,7 @@ def run_rollout(
             if frame is not None:
                 frames.append(frame)
 
-        success = episode_success(env, info)
+        success = (success_fn or episode_success)(env, info)
         if success:
             outcome = "success"
             break
