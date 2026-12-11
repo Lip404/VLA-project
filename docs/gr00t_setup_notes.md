@@ -1,5 +1,10 @@
 # GR00T N1.5 on a rented GPU box — build, restore and field notes
 
+> Note (2026-12-11): most runs recorded here used a flat 750-step budget and 5-action
+> replanning. Current defaults are the official per-task horizon and the whole
+> 16-action chunk (`vla/sim/horizons.py`), so the rates below are not directly comparable
+> with the paper.
+
 Single source of truth for getting RoboCasa + GR00T N1.5 (atomic-seen
 `checkpoint-60000`) running on a matpool instance. Supersedes the earlier
 rebuild checklist that used to live in `CARD_REBUILD_NOTES.md`.

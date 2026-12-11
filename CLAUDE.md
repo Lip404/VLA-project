@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Hierarchical embodied agent: System 2 (Qwen2-VL-2B + LoRA planner) -> folded official instruction -> System 1 (frozen GR00T N1.5 `atomic_seen/checkpoint-60000`) in RoboCasa. The simulator's `_check_success()` decides success, never a model. Read `README.md` and `docs/README.md` first.
+Hierarchical embodied agent: System 2 (Qwen2-VL-2B + LoRA planner) -> folded official instruction -> System 1 (frozen GR00T N1.5 `atomic_seen/checkpoint-60000`) in RoboCasa. The simulator's `_check_success()` decides success, never a model. Read `README.md`, `docs/README.md` and `docs/research_plan.md` first.
 
 ## Where code goes
 - Logic lives in `vla/` (`system1/`, `system2/`, `sim/`, `data/`, `paths.py`). `scripts/<area>/` are thin CLIs: parse arguments, call `vla`, print. `experiments/` is for one-off studies; nothing else imports from it. Full rules: `docs/project_structure.md`.
@@ -24,7 +24,9 @@ GPU checks (Colab / GPU box, `MUJOCO_GL=egl`): `scripts/sim/probe_atomic_task.py
 - The System-2 prompt in `vla/system2/prompts.py` must stay byte-identical for training and inference; it contains two U+2011 non-breaking hyphens. A test pins it.
 - The simulator / GR00T stack uses exact pinned versions and in-package patches (see `docs/environment_reproduction.md`, `docs/gr00t_setup_notes.md`). Do not upgrade or reinstall packages in that env.
 - RoboCasa envs need `split="target"` passed explicitly.
-- System 1 only knows 18 atomic tasks (`configs/atomic_instruction_catalog.json`); anything else scores 0 whatever the wording (`docs/system1_limitations.md`).
+- The default System 1 checkpoint only knows 18 atomic tasks (`configs/atomic_instruction_catalog.json`); anything else scores 0 whatever the wording (`docs/system1_limitations.md`). Other checkpoints come only from the registry in `vla/paths.py`; treat unverified ones as unverified.
+- Budgets are the official ones: the task's horizon (`vla/sim/horizons.py`) and the whole 16-action chunk. Never hardcode a step budget; a different `--replan-steps` is an ablation and must be labelled as one.
+- Experiments go through `scripts/eval/run_eval_grid.py` with a config in `configs/experiments/`, one result file per episode. The plan they serve is `docs/research_plan.md`.
 - Tests, ruff and a golden comparison cannot prove GPU or simulator behaviour. Say so, and have the change run on a GPU before merging.
 
 ## Git

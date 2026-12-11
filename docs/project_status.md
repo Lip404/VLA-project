@@ -1,4 +1,4 @@
-# Project status and roadmap
+# Project status
 
 ### ✅ System 2 and data pipeline
 
@@ -30,41 +30,23 @@ Checkpoint: `atomic_seen/checkpoint-60000` (located by `vla.paths.gr00t_ckpt()`)
 
 A hand-coded skill executor (PickObject, PlaceObject, NavigateTo, OpenSingleDoor, CloseSingleDoor) was the first System-1. It was replaced by the frozen GR00T policy because it could not generalise past the layouts it was tuned on (`PlaceObject` worked on 1/4 seeds) and had no language conditioning. The code was deleted in the refactor; it remains in git history before the `refactor/cleanup` branch. The measurements it produced are kept in `docs/robocasa_control_facts.md`.
 
-### ⏳ Work-in-Progress / Todo
+### ✅ Evaluation infrastructure (on `feat-eval-infra`, 2026-12-11; untested on the GPU box)
 
-- ⏳ **Instruction folding onto the 18 atoms**: System2 emits free-form clauses; they must be mapped onto one of the 18 official phrasings before reaching GR00T. The catalog exists, the matcher does not
-- ⏳ **Decide the long-horizon form**: with an atomic-only checkpoint, "one scene, two consecutive stages" is unreachable. Either compose atoms across scenes (with `NavigateKitchen` as the connective), or obtain a composite-trained checkpoint
-- ⏳ Quantitative ablation study for hierarchical planning
-- ⏳ Re-run the offline System2 evaluation after the `instr_exact` fix
-- ⏳ Explain the `lora_crop` contradiction: `instr_exact` is 3.9 points higher than `lora` while `obj_match` is 8.7 points lower
+- ✅ Official budgets: per-task horizon from robocasa's registry and whole 16-action chunks (`vla/sim/horizons.py`), the defaults of every script. Earlier runs used 750 steps and 5-action replanning and are not comparable with the paper
+- ✅ Upstream PrepareCoffee success check applied as `scripts/setup/patches/robocasa-fixes/0001-*.patch` by both setup scripts
+- ✅ GR00T checkpoint registry (`vla/paths.py`) and `scripts/setup/fetch_gr00t_checkpoint.py`; only `atomic_seen` is verified
+- ✅ Instruction templates of all 65 atomic tasks (`configs/atomic_instruction_templates.json`); all 18 captured sentences match their template
+- ✅ Oracle sub-task chains for DeliverStraw, StackBowlsCabinet, CuttingToolSelection, CategorizeCondiments and the OpenDrawer probe (`vla/sim/task_chains.py`), checked without a policy by `scripts/sim/check_task_chains.py`
+- ✅ Privileged-state log (`vla/sim/state_logger.py`) and resumable experiment grids with Wilson intervals and McNemar tests (`vla/eval/`, `scripts/eval/run_eval_grid.py`, `summarize_eval_grid.py`)
+- ✅ System-2 data split by episode (`scripts/data/04_split_train_val.py`); the v1 split leaked 33 of 50 validation episodes
 
-## Roadmap
+### ⏳ Next
 
-1. ✅ System-1 glue adapter: System-2 natural-language subtask → one folded official robocasa instruction (`scripts/sim/run_hierarchical_closed_loop.py`)
-2. ✅ Real-simulator runtime: `env._check_success()` replaces the offline embedding completion judge
-3. ✅ Frozen GR00T N1.5 executing inside RoboCasa (`atomic_seen/checkpoint-60000`)
-4. Map System-2's free-form clauses onto the 18 official instructions — the matcher, not the catalog, is the missing piece
-5. Pick the long-horizon form: compose atoms across scenes with `NavigateKitchen` as the connective, or obtain a composite-trained checkpoint
-6. Iterate System-2 LoRA fine-tuning based on closed-loop bad-case traces
-7. Run ablation experiments and collect quantitative simulation results
-8. Write the project report
+The plan, phases and decision rules are in `docs/research_plan.md`. Immediately:
 
-## Evaluation plan
-
-### Evaluation Metrics (offline & simulation)
-
-- Subtask planning accuracy (match reference subtask sequence)
-- JSON parse success rate of planner output
-- Task success rate in RoboCasa simulation (future)
-- Instruction following completion rate
-- Action sequence consistency
-
-### Ablation Plan
-
-- With / without subtask intermediate planning chain
-- Different sliding window sizes for long video
-- Prompt template variants for subtask decomposition
-- Different cosine similarity thresholds (offline-only)
+1. On Colab: `scripts/sim/check_task_chains.py --seeds 0,1,2 --check-side` (no policy)
+2. P0 grid `configs/experiments/p0_baseline.json`; record seconds per episode and the spread over repeated seeds
+3. P1: fetch `lifelong_phase1`, confirm its embodiment and data config from the printed metadata
 
 ## Local backup of historical experiment data
 
