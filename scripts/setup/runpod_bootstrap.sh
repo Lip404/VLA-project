@@ -116,6 +116,10 @@ fi
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>/dev/null || warn "nvidia-smi not available"
 
 log "5/5 restore_colab.sh"
+# Runpod's PyTorch templates export HF_HUB_ENABLE_HF_TRANSFER=1, but the packed
+# env has no hf_transfer package, so every huggingface_hub download raises a
+# ValueError. Plain downloads are fast enough here.
+export HF_HUB_ENABLE_HF_TRANSFER=0
 [ -d "$WORK/VLA-project/.git" ] || git clone -q https://github.com/Lip404/VLA-project.git "$WORK/VLA-project" \
   || die "cannot clone the repository"
 WORK="$WORK" bash "$WORK/VLA-project/scripts/setup/restore_colab.sh" || die "restore_colab.sh failed (see above)"

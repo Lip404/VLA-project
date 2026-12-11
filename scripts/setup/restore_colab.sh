@@ -42,7 +42,7 @@ else
   [ -f "$ASSETS/robocasa-env.tar.gz" ] || die "missing $ASSETS/robocasa-env.tar.gz"
   # Must unpack to exactly $ENV_PATH: a conda prefix env hardcodes its own
   # location in every script under bin/, so a different path yields a dead env.
-  tar -xzf "$ASSETS/robocasa-env.tar.gz" -C "$WORK"
+  tar --no-same-owner -xzf "$ASSETS/robocasa-env.tar.gz" -C "$WORK"
 fi
 "$ENV_PATH/bin/python" -V || die "restored python does not run — wrong unpack path?"
 
@@ -51,7 +51,7 @@ if [ -d "$WORK/gr00t_stack/gr00t_robocasa" ] && [ -d "$WORK/gr00t_stack/robocasa
   echo "already present, skipping unpack"
 else
   mkdir -p "$WORK/gr00t_stack"
-  tar -xzf "$ASSETS/gr00t_stack.tar.gz" -C "$WORK/gr00t_stack"
+  tar --no-same-owner -xzf "$ASSETS/gr00t_stack.tar.gz" -C "$WORK/gr00t_stack"
 fi
 ls "$WORK/gr00t_stack"
 # These two trees are referenced by the editable installs baked into the env
@@ -141,7 +141,7 @@ if [ -f "$LORA_DIR/adapter_model.safetensors" ]; then
   echo "already present"
 elif [ -f "$ASSETS/system2_subtask_lora.tar.gz" ]; then
   mkdir -p "$LORA_DIR"
-  tar -xzf "$ASSETS/system2_subtask_lora.tar.gz" -C "$LORA_DIR"
+  tar --no-same-owner -xzf "$ASSETS/system2_subtask_lora.tar.gz" -C "$LORA_DIR"
   echo "restored adapter: $(du -sh "$LORA_DIR" | cut -f1)"
 else
   echo "[warn] $ASSETS/system2_subtask_lora.tar.gz not found."
