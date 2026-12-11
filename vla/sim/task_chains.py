@@ -139,6 +139,9 @@ class ChainSpec:
     fixtures: Tuple[str, ...] = ()
     notes: str = ""
     extra: Optional[Callable[[Any], Dict[str, Any]]] = None  # task-specific record fields
+    # Tasks whose official horizons add up to the chain's budget. Empty means the
+    # env's own horizon (right for composites; an atomic-scene probe needs the sum).
+    budget_tasks: Tuple[str, ...] = ()
 
     def sentences(self, env: Any, variant: str = "official") -> List[str]:
         out = []
@@ -163,6 +166,7 @@ def _open_drawer_take_out() -> ChainSpec:
         ],
         fixtures=("drawer",),
         notes="Probe chain inside the OpenDrawer scene; the env's own check is stage 1 only.",
+        budget_tasks=("OpenDrawer", "PickPlaceDrawerToCounter"),
     )
 
 

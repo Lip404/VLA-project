@@ -1,0 +1,14 @@
+{
+  "name": "p0_baseline",
+  "description": "P0: reproduce the 18-task atomic checkpoint on atomic tasks with official budgets, and run the composite checkpoint on its own seen tasks. Compare with the paper before any other experiment.",
+  "split": "target",
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "reps": 1,
+  "replan_steps": 16,
+  "max_steps": null,
+  "log_every": 10,
+  "tasks": ["OpenDrawer", "PickPlaceDrawerToCounter", "PickPlaceCounterToCabinet"],
+  "conditions": [
+    {"name": "atomic_ckpt", "mode": "atomic", "checkpoint": "atomic_seen"}
+  ]
+}

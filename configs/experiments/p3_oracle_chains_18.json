@@ -1,0 +1,17 @@
+{
+  "name": "p3_oracle_chains_18",
+  "description": "P3 pilot with the 18-task checkpoint on the four composites it fully covers: whole instruction (A1), oracle chain with template wording (A3) and with the composite destination (A3e), against the composite checkpoint on its own instruction (C1). C1 on unseen tasks is a zero-shot reference.",
+  "split": "target",
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "reps": 1,
+  "replan_steps": 16,
+  "max_steps": null,
+  "log_every": 10,
+  "tasks": ["CuttingToolSelection", "CategorizeCondiments", "DeliverStraw", "StackBowlsCabinet"],
+  "conditions": [
+    {"name": "A1_whole", "mode": "whole", "checkpoint": "atomic_seen"},
+    {"name": "A3_official", "mode": "chain", "variant": "official", "checkpoint": "atomic_seen"},
+    {"name": "A3_edited", "mode": "chain", "variant": "edited", "checkpoint": "atomic_seen"},
+    {"name": "C1_whole", "mode": "whole", "checkpoint": "composite_seen"}
+  ]
+}
