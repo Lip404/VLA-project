@@ -40,13 +40,37 @@ A hand-coded skill executor (PickObject, PlaceObject, NavigateTo, OpenSingleDoor
 - ✅ Privileged-state log (`vla/sim/state_logger.py`) and resumable experiment grids with Wilson intervals and McNemar tests (`vla/eval/`, `scripts/eval/run_eval_grid.py`, `summarize_eval_grid.py`)
 - ✅ System-2 data split by episode (`scripts/data/04_split_train_val.py`); the v1 split leaked 33 of 50 validation episodes
 
+### ✅ Colab verification of the evaluation infrastructure (2026-12-11, T4)
+
+- `pytest` 140 passed in the pinned env; official horizons read correctly (OpenCabinet 1050, DeliverStraw 2550, CuttingToolSelection 1200)
+- `check_task_chains.py`: all five chains build, sentences and stage predicates correct at reset. The first drawer-side computation was wrong on 2/5 seeds; fixed in `1596972` (drawer frame), now 5/5
+- DeliverStraw spawns the robot in front of the drawer (lateral offset 0.005-0.045 m) while OpenDrawer trains it 0.46-0.72 m to one side: the stage-1 start state is already off the atomic distribution, and the left/right word is ill defined there
+- `probe_atomic_task.py` OpenCabinet with official settings (1050 steps, 16-action chunks): 3/3
+- Grid runner smoke test (CuttingToolSelection, seed 0): resume works, results and state logs written. A1 (composite sentence) moved no tool in 1200 steps; A3 official put the correct knife on the counter in 260 steps (relaxed success, strict failure because the template says "counter", not "cutting board")
+
+### ✅ P0 atomic baseline reproduced (2026-12-11)
+
+`configs/experiments/p0_baseline.json`: 18-task checkpoint `atomic_seen/checkpoint-60000`, target kitchens, robocasa 1.0.1 horizons, 16-action chunks, seeds 0-9, one rep, Colab T4.
+
+| Task | Ours (n=10) | 95% Wilson CI | Paper, Table 11 (n=30) |
+| --- | --- | --- | --- |
+| OpenDrawer | 0.80 | [0.49, 0.94] | 0.70 |
+| PickPlaceCounterToCabinet | 0.70 | [0.40, 0.89] | 0.63 |
+| PickPlaceDrawerToCounter | 0.60 | [0.31, 0.83] | 0.50 |
+
+Every paper value lies inside our interval, so the evaluation setup is accepted. Ours is 7-10 points higher on all three: chance at n=10, or the 1.5x longer horizons of robocasa 1.0.1 if the paper used 1.0 budgets; state the version when comparing. Naive independent-stage ceilings for the four covered composites: CuttingToolSelection ~0.60, DeliverStraw ~0.48, StackBowlsCabinet and CategorizeCondiments ~0.49.
+
+Cost on a Colab T4: the 30 episodes took about 100 minutes (~3.4 min per episode, ~0.5 s per step); a failed composite episode (1200-2550 steps) takes 10-20 minutes.
+
+Results: Google Drive `VLA-assets/outputs/grids/p0_baseline/` (one json and one `.states.jsonl` per episode, plus `config.json`; each record carries the git commit it ran on) and the log `VLA-assets/p0.log`. Not in git.
+
 ### ⏳ Next
 
 The plan, phases and decision rules are in `docs/research_plan.md`. Immediately:
 
-1. On Colab: `scripts/sim/check_task_chains.py --seeds 0,1,2 --check-side` (no policy)
-2. P0 grid `configs/experiments/p0_baseline.json`; record seconds per episode and the spread over repeated seeds
-3. P1: fetch `lifelong_phase1`, confirm its embodiment and data config from the printed metadata
+1. P0, last item: fetch `composite_seen` and reproduce it on DeliverStraw / StackBowlsCabinet (C1; paper composite_seen average 40.6%). Composite episodes are long, so run it on a faster or more stable GPU than a Colab T4
+2. P1: fetch `lifelong_phase1`, confirm its embodiment and data config from the printed metadata
+3. Seed variance (reps > 1) once a faster GPU is in use
 
 ## Local backup of historical experiment data
 
