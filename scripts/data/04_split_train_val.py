@@ -2,7 +2,8 @@
 
 Reads exported_frames/train_episode_with_subtask_list.jsonl (step 3) and writes
 dataset_subtask_train.jsonl / dataset_subtask_val.jsonl next to it
-(seed 42, 10 percent validation).
+(seed 42, 10 percent of the episodes for validation; both camera views of an
+episode always land on the same side).
 
 Usage (from the project root):
 
@@ -91,6 +92,29 @@ def filter_and_clean_samples(raw_list):
     return valid_samples
 
 
+def _episode_key(sample) -> str:
+    """Rows from the same episode share this key (one row per camera view)."""
+    return str(sample.get("episode_id") or sample.get("image"))
+
+
+def split_by_episode(samples, val_ratio: float, seed: int):
+    """Split whole episodes, never rows.
+
+    Step 3 writes one row per camera view, so the left and right views of one
+    episode are two rows. Shuffling rows put 33 of the 50 v1 validation
+    episodes' other view in the training set; their near-identical frames made
+    the validation score optimistic. Here the episode ids are shuffled and
+    every row follows its episode.
+    """
+    episodes = sorted({_episode_key(s) for s in samples})
+    random.Random(seed).shuffle(episodes)
+    n_val = max(1, round(len(episodes) * val_ratio)) if episodes else 0
+    val_ids = set(episodes[:n_val])
+    train = [s for s in samples if _episode_key(s) not in val_ids]
+    val = [s for s in samples if _episode_key(s) in val_ids]
+    return train, val
+
+
 def main():
     global root
     parser = argparse.ArgumentParser(description=__doc__,
@@ -113,10 +137,9 @@ def main():
     filtered_samples = filter_and_clean_samples(raw_samples)
     print(f"Valid samples after filtering: {len(filtered_samples)}")
 
-    random.shuffle(filtered_samples)
-    split_index = int(len(filtered_samples) * (1 - VAL_RATIO))
-    train_set = filtered_samples[:split_index]
-    val_set = filtered_samples[split_index:]
+    train_set, val_set = split_by_episode(filtered_samples, VAL_RATIO, SEED)
+    print(f"Episodes: {len({_episode_key(s) for s in train_set})} train, "
+          f"{len({_episode_key(s) for s in val_set})} val (no episode in both)")
 
     write_jsonl(train_out, train_set)
     write_jsonl(val_out, val_set)
