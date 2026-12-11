@@ -69,6 +69,14 @@ need_env=1;   [ -x "$WORK/robocasa-env/bin/python" ] && need_env=0
 need_stack=1; [ -d "$WORK/gr00t_stack/robocasa" ] && [ -d "$WORK/gr00t_stack/gr00t_robocasa" ] && need_stack=0
 need_lora=1;  [ -f "$WORK/weights/system2_subtask_lora/adapter_model.safetensors" ] && need_lora=0
 
+drive_id() {  # share link, uc?id= link or bare id -> file id
+  local u="$1" id
+  id=$(printf '%s' "$u" | sed -n 's#.*/d/\([A-Za-z0-9_-]\{10,\}\).*#\1#p')
+  [ -n "$id" ] || id=$(printf '%s' "$u" | sed -n 's#.*[?&]id=\([A-Za-z0-9_-]\{10,\}\).*#\1#p')
+  [ -n "$id" ] || id=$(printf '%s' "$u" | grep -E '^[A-Za-z0-9_-]{10,}$')
+  printf '%s' "$id"
+}
+
 fetch() {  # fetch <url> <file name> <minimum bytes>
   local url="$1" dest="$ASSETS/$2" min="$3"
   if [ -f "$dest" ] && [ "$(stat -c %s "$dest")" -ge "$min" ]; then
@@ -76,8 +84,14 @@ fetch() {  # fetch <url> <file name> <minimum bytes>
   fi
   [ -n "$url" ] || die "$2 is needed: pass its Drive share link (--env-url / --stack-url / --lora-url)"
   python3 -m pip install -q gdown >/dev/null 2>&1 || die "pip install gdown failed"
-  echo "[drive] downloading $2"
-  python3 -m gdown --fuzzy -q "$url" -O "$dest" || die "download of $2 failed; is the file shared as 'anyone with the link'?"
+  # Pass gdown a plain uc?id= URL: every gdown version accepts it, while the
+  # --fuzzy flag for share links was removed in newer releases.
+  local id
+  id=$(drive_id "$url")
+  [ -n "$id" ] || die "cannot find a Drive file id in: $url"
+  echo "[drive] downloading $2 (id $id)"
+  python3 -m gdown -q "https://drive.google.com/uc?id=$id" -O "$dest" \
+    || die "download of $2 failed; is the file shared as 'anyone with the link'?"
   [ "$(stat -c %s "$dest")" -ge "$min" ] || die "$2 is smaller than expected; Drive may have returned an error page"
 }
 
