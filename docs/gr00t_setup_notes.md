@@ -61,7 +61,7 @@ cd /root && tar xzf venv_robocasa.tar.gz
 source /root/venv_robocasa/bin/activate
 
 for i in 1 2 3; do git clone https://github.com/ARISE-Initiative/robosuite.git && break; sleep 5; done
-git clone -b feat-sim-system1-integration https://github.com/Lip404/VLA-project.git
+git clone -b main https://github.com/Lip404/VLA-project.git
 git clone https://github.com/robocasa/robocasa.git
 git clone https://github.com/robocasa-benchmark/Isaac-GR00T.git gr00t_robocasa
 cd /root/robosuite && pip install -e . --no-deps --config-settings editable_mode=compat

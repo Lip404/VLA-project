@@ -30,6 +30,6 @@ GPU checks (Colab / GPU box, `MUJOCO_GL=egl`): `scripts/sim/probe_atomic_task.py
 - Tests, ruff and a golden comparison cannot prove GPU or simulator behaviour. Say so, and have the change run on a GPU before merging.
 
 ## Git
-- Work on a branch, open a PR into `feat-sim-system1-integration`. `pre-refactor` tags the state before the 2026-12 restructure.
+- Work on a feature branch and merge into `main` (the GPU-integration branch `feat-sim-system1-integration` was merged and deleted on 2026-12-11). `pre-refactor` tags the state before the 2026-12 restructure.
 - Never commit weights, `exported_frames/`, `outputs/`, `robocasa/` or `robosuite/`.
 - Historical logs from 2026-12-03 are only on the author's Mac (`~/VLA_backup/old_stuff_20261208`), see `docs/project_status.md`.

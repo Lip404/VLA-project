@@ -6,14 +6,14 @@
 - ✅ LoRA SFT of the Qwen2-VL subtask planner: `scripts/train/train_system2_planner_lora.py`
 - ✅ Planner runtime: `vla/system2/qwen2vl_lora_planner.py`; offline scoring: `scripts/eval/eval_system2_planner_offline.py`
 
-### ✅ Simulator environment verified (on `feat-sim-system1-integration` branch)
+### ✅ Simulator environment verified (developed on `feat-sim-system1-integration`, merged into `main` 2026-12-11)
 
 - ✅ `robocasa_env` conda environment built, robosuite 1.5.2 + robocasa 1.0.1 installed as editable packages
 - ✅ ~23 GB of kitchen assets downloaded (textures, generative textures, fixtures, objaverse, aigen objects, lightwheel objects)
 - ✅ `create_env` + `env.reset()` verified working (see `docs/robocasa_control_facts.md`)
 - ✅ Camera rendering verified at 128 × 128 and 256 × 256 through `scripts/sim/check_render.py`
 
-### ✅ System-1 GR00T N1.5 verified (on `feat-sim-system1-integration` branch)
+### ✅ System-1 GR00T N1.5 verified (developed on `feat-sim-system1-integration`, merged into `main` 2026-12-11)
 
 Checkpoint: `atomic_seen/checkpoint-60000` (located by `vla.paths.gr00t_ckpt()`)
 (7.2 GB in two shards, 550 M DiT parameters). Contract: three 256×256 views,

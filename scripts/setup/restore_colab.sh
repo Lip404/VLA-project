@@ -17,7 +17,7 @@ WORK="${WORK:-/content}"
 ASSETS="${ASSETS:-$WORK/drive/MyDrive/VLA-assets}"
 ENV_PATH="${ENV_PATH:-$WORK/robocasa-env}"
 PROJECT_ROOT="${PROJECT_ROOT:-$WORK/VLA-project}"
-BRANCH="${BRANCH:-feat-sim-system1-integration}"
+BRANCH="${BRANCH:-main}"
 REPO="${REPO:-https://github.com/Lip404/VLA-project.git}"
 
 log() { printf '\n\033[1m== %s\033[0m\n' "$*"; }

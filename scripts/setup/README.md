@@ -20,7 +20,7 @@ from google.colab import drive; drive.mount('/content/drive')
 ```
 
 ```bash
-git clone -q -b feat-sim-system1-integration \
+git clone -q -b main \
   https://github.com/Lip404/VLA-project.git /content/VLA-project
 bash /content/VLA-project/scripts/setup/restore_colab.sh
 ```
