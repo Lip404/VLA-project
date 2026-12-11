@@ -1,0 +1,14 @@
+{
+  "name": "p0_composite",
+  "description": "P0, last item: reproduce the composite_seen checkpoint (C1, its own composite instruction) on the two composite_seen tasks the 18-task atomic checkpoint also covers. Paper: composite_seen average 40.6% over 16 tasks. Fetch the checkpoint first with scripts/setup/fetch_gr00t_checkpoint.py --name composite_seen and check the printed metadata.",
+  "split": "target",
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "reps": 1,
+  "replan_steps": 16,
+  "max_steps": null,
+  "log_every": 10,
+  "tasks": ["DeliverStraw", "StackBowlsCabinet"],
+  "conditions": [
+    {"name": "C1_whole", "mode": "whole", "checkpoint": "composite_seen"}
+  ]
+}
