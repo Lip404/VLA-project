@@ -19,7 +19,8 @@ import argparse
 import json
 
 from vla.sim.robocasa_env import make_env, reset_env
-from vla.sim.task_chains import CHAINS, drawer_side_from_robot, get_chain
+from vla.sim.task_chains import (
+    CHAINS, drawer_lateral_offset, drawer_side_from_robot, get_chain)
 
 
 def check_chain(name: str, seed: int, split: str) -> dict:
@@ -49,10 +50,11 @@ def check_side(seed: int, split: str) -> dict:
         reset_env(env)
         truth = env.unwrapped.drawer_side
         computed = drawer_side_from_robot(env)
+        offset = round(drawer_lateral_offset(env), 3)
     finally:
         env.close()
     return {"check": "drawer_side", "seed": seed, "env": truth, "computed": computed,
-            "ok": truth == computed}
+            "lateral_offset": offset, "ok": truth == computed}
 
 
 def main() -> None:

@@ -129,3 +129,17 @@ def test_official_sentences_follow_the_atomic_templates():
             assert match_template_task(sentence, {stage.atomic_task:
                                                   templates[stage.atomic_task]}), sentence
     assert "peeler" in tc.get_chain("CuttingToolSelection").sentences(env)[0]
+
+
+@pytest.mark.parametrize("yaw, robot, side", [
+    (0.0, (-0.5, -0.1), "right"),            # robot on the drawer's -x side
+    (0.0, (0.5, -0.1), "left"),
+    (np.pi, (0.5, 0.1), "right"),            # same placement, drawer turned 180 degrees
+    (np.pi / 2, (0.1, -0.5), "right"),       # drawer turned 90 degrees
+])
+def test_drawer_side_follows_manipulate_drawer_convention(yaw, robot, side):
+    drawer = SimpleNamespace(pos=np.array([0.0, 0.0, 0.8]), rot=yaw)
+    env = SimpleNamespace(drawer=drawer, init_robot_base_pos=[*robot, 0.0])
+    env.unwrapped = env
+    assert tc.drawer_side_from_robot(env) == side
+    assert abs(tc.drawer_lateral_offset(env)) == pytest.approx(0.5)

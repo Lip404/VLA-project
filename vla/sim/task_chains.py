@@ -102,21 +102,33 @@ def obj_lang(env: Any, obj: str) -> str:
     return _u(env).get_obj_lang(obj_name=obj)
 
 
-def drawer_side_from_robot(env: Any, fixture_attr: str = "drawer") -> str:
-    """'left' or 'right': where the drawer is as seen from the robot base.
+def drawer_lateral_offset(env: Any, fixture_attr: str = "drawer") -> float:
+    """Robot spawn position along the drawer's own x axis, in metres.
 
-    Mirrors ManipulateDrawer, which calls a drawer "right" when the robot was
-    placed to its left. Composite envs do not store the word, so it is computed
-    from the robot root body pose. Validated against OpenDrawer's own
-    `drawer_side` by `scripts/sim/check_task_chains.py --check-side`.
+    ManipulateDrawer places the robot at offset (-x, -0.10) or (+x, -0.10) in
+    the frame of the counter holding the drawer and calls the drawer "right"
+    in the first case and "left" in the second. This reads the same quantity
+    back: the robot's spawn position (`init_robot_base_pos`) minus the drawer
+    position, rotated into the drawer's yaw frame. Near zero means the robot
+    stands in front of the drawer and "left"/"right" is ill defined.
     """
     u = _u(env)
     fixture = getattr(u, fixture_attr)
-    body = u.robots[0].robot_model.root_body
-    robot_pos = np.asarray(u.sim.data.get_body_xpos(body))
-    robot_rot = np.asarray(u.sim.data.get_body_xmat(body)).reshape(3, 3)
-    local = robot_rot.T @ (np.asarray(fixture.pos) - robot_pos)
-    return "left" if local[1] > 0 else "right"
+    robot = np.asarray(getattr(u, "init_robot_base_pos"), dtype=float)[:2]
+    delta = robot - np.asarray(fixture.pos, dtype=float)[:2]
+    yaw = float(fixture.rot)
+    # rotate the world-frame offset by -yaw into the fixture frame
+    return float(np.cos(yaw) * delta[0] + np.sin(yaw) * delta[1])
+
+
+def drawer_side_from_robot(env: Any, fixture_attr: str = "drawer") -> str:
+    """'left' or 'right' in ManipulateDrawer's convention (see drawer_lateral_offset).
+
+    A robot on the drawer's negative-x side sees the drawer on its right.
+    Composite envs do not store the word, so it is recomputed; checked against
+    OpenDrawer's own `drawer_side` by `scripts/sim/check_task_chains.py --check-side`.
+    """
+    return "right" if drawer_lateral_offset(env, fixture_attr) < 0 else "left"
 
 
 # ------------------------------------------------------------ specs
@@ -187,8 +199,12 @@ def _deliver_straw() -> ChainSpec:
                   edited_done=env_success),
         ],
         fixtures=("drawer",),
+        extra=lambda e: {"drawer_side": drawer_side_from_robot(e),
+                         "drawer_lateral_offset": round(drawer_lateral_offset(e), 3)},
         notes="Labeler order: OpenDrawer, pick, NavigateKitchen, place. The drive is "
-              "inside stage 2.",
+              "inside stage 2. The robot spawns roughly in front of the drawer (robocasa's "
+              "labeler says 'the drawer in front of the robot'), so the left/right word "
+              "can be ill defined; drawer_lateral_offset is recorded for that reason.",
     )
 
 
