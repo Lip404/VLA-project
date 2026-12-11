@@ -64,13 +64,28 @@ Cost on a Colab T4: the 30 episodes took about 100 minutes (~3.4 min per episode
 
 Results: Google Drive `VLA-assets/outputs/grids/p0_baseline/` (one json and one `.states.jsonl` per episode, plus `config.json`; each record carries the git commit it ran on) and the log `VLA-assets/p0.log`. Not in git.
 
+### ✅ P0 composite baseline reproduced (2026-12-11, Runpod RTX 4090)
+
+`configs/experiments/p0_composite.json`: `composite_seen/checkpoint-60000` on its own composite instruction (C1), target kitchens, robocasa 1.0.1 horizons, 16-action chunks, seeds 0-9. Its metadata matches the 18-task checkpoint's contract (`new_embodiment`, same video / state / action keys), so it is marked verified in `vla/paths.py`.
+
+| Task | Ours (n=10) | 95% Wilson CI | Paper, Table 11 |
+| --- | --- | --- | --- |
+| StackBowlsCabinet | 0.90 | [0.60, 0.98] | 0.83 |
+| DeliverStraw | 0.20 | [0.06, 0.51] | 0.03 |
+
+StackBowlsCabinet matches. DeliverStraw is higher than the paper (2/10 vs about 1/30), not significant at n=10; the 1.5x horizons of robocasa 1.0.1 plausibly help long composites most. Against the naive independent-stage ceilings of oracle chaining with the atomic checkpoint (~0.49 and ~0.48), end-to-end training wins clearly on StackBowlsCabinet and loses on DeliverStraw. Stage watching undercounts C1: in the successful DeliverStraw episode the straw went straight into the cup, so the "straw on counter" stage never fired.
+
+Speed on the 4090: a 2550-step episode takes 80-110 s (~0.035 s per step), several times a Colab T4. GPU utilisation stays near 1% and CPU near one core during a run, so episodes in parallel are the next throughput gain. Importing torch/gr00t/robocasa from the network volume takes 60-80 s once per process.
+
+Results: Runpod network volume `vla-project`, `/workspace/outputs/grids/p0_composite/` (not in git).
+
 ### ⏳ Next
 
-The plan, phases and decision rules are in `docs/research_plan.md`. Immediately:
+The plan, phases and decision rules are in `docs/research_plan.md`. P0 is complete. Immediately:
 
-1. P0, last item: fetch `composite_seen` and reproduce it on DeliverStraw / StackBowlsCabinet (C1; paper composite_seen average 40.6%). Composite episodes are long, so run it on a faster or more stable GPU than a Colab T4
-2. P1: fetch `lifelong_phase1`, confirm its embodiment and data config from the printed metadata
-3. Seed variance (reps > 1) once a faster GPU is in use
+1. P3 pilot `configs/experiments/p3_oracle_chains_18.json` on the 4090 (A1 / A3 / A3e / C1 on the four composites the 18-task checkpoint covers); cheap at the measured speed
+2. P1: fetch `lifelong_phase1`, confirm its contract from the printed metadata, ~20 episodes per needed atomic task
+3. Run episodes in parallel on one GPU; seed variance (reps > 1)
 
 ## Local backup of historical experiment data
 
