@@ -6,6 +6,7 @@ Two entry points. Pick one by situation, not by order.
 | --- | --- | --- |
 | `restore_colab.sh` | a fresh Colab runtime, environment already packed on Drive | ~13 min |
 | `install_colab.sh` | no packed environment exists — a true cold start | ~90 min |
+| `runpod_bootstrap.sh` | a Runpod pod with the network volume at `/workspace` | ~45 min first time, ~5 min after |
 | `patches/` | not called directly; `install_colab.sh` applies these to the gr00t tree | — |
 
 ## restore_colab.sh — the one you use every day
@@ -44,6 +45,35 @@ because the download is faster than the alternative of storing 38 GB.
 
 Steps 4's three downloads run concurrently because each is network-bound;
 serialised, the same work takes about 12 minutes instead of 7.
+
+## runpod_bootstrap.sh — Runpod pods
+
+For long experiments: a pod keeps running with the browser closed and is not
+reclaimed mid-run. Everything lives on a network volume mounted at
+`/workspace`; the script links `/content -> /workspace` (the packed env
+hardcodes `/content/robocasa-env`), downloads the three Drive files into the
+layout `restore_colab.sh` expects, and runs `restore_colab.sh` unchanged.
+
+Pod settings: Secure Cloud (network volumes require it), a GPU supported by
+torch 2.7.1+cu126 (Ampere, Ada or Hopper: A40, A6000, L4, L40S, RTX 4090,
+A100, H100 — not Blackwell: RTX 5090, RTX PRO, B200), Ubuntu 22.04 PyTorch
+template, container disk >= 20 GB, and environment variable
+`NVIDIA_DRIVER_CAPABILITIES=all` so the NVIDIA EGL library is present for
+`MUJOCO_GL=egl`.
+
+```bash
+# first start: share the three Drive files as "anyone with the link"
+git clone -q https://github.com/Lip404/VLA-project.git /workspace/VLA-project
+bash /workspace/VLA-project/scripts/setup/runpod_bootstrap.sh \
+    --env-url '<robocasa-env.tar.gz link>' \
+    --stack-url '<gr00t_stack.tar.gz link>' \
+    --lora-url '<system2_subtask_lora.tar.gz link>'
+
+# every later start
+bash /workspace/VLA-project/scripts/setup/runpod_bootstrap.sh
+```
+
+Write results under `/workspace/outputs` and start long runs with `nohup`.
 
 ## install_colab.sh — cold start only
 
