@@ -128,6 +128,32 @@ class Gr00tN15AtomicSystem1:
 
         self._policy = Gr00tPolicy(**policy_kwargs)
 
+    @classmethod
+    def from_registry(
+        cls, name: str = "atomic_seen", denoising_steps: int = 4,
+        device: Optional[str] = None,
+    ) -> "Gr00tN15AtomicSystem1":
+        """Load a checkpoint listed in `vla.paths.GR00T_CHECKPOINTS` by name.
+
+        The registry supplies the directory, embodiment tag and data config.
+        Unverified entries print a warning: their contract is the expected one,
+        not yet checked against the checkpoint's own metadata.
+        """
+        from vla.paths import gr00t_checkpoint, gr00t_ckpt
+
+        entry = gr00t_checkpoint(name)
+        if not entry.verified:
+            print(f"[system1] warning: checkpoint {name!r} is unverified; confirm "
+                  f"embodiment={entry.embodiment_tag} data_config={entry.data_config} "
+                  "against its experiment_cfg/metadata.json")
+        return cls(
+            model_path=gr00t_ckpt(name),
+            data_config_name=entry.data_config,
+            embodiment_tag=entry.embodiment_tag,
+            denoising_steps=denoising_steps,
+            device=device,
+        )
+
     def _build_groot_obs(self, obs: Dict[str, Any], instruction: str) -> Dict[str, Any]:
         """Translate the wrapper-format obs into GR00T's flat inference dict.
 

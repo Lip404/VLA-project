@@ -28,3 +28,29 @@ def test_catalog_path_is_independent_of_cwd(tmp_path, monkeypatch):
 def test_gr00t_ckpt_env_override(monkeypatch):
     monkeypatch.setenv("GR00T_CKPT", "/somewhere/ckpt")
     assert str(paths.gr00t_ckpt()) == "/somewhere/ckpt"
+
+
+def test_gr00t_registry_names_and_locations(monkeypatch):
+    monkeypatch.delenv("GR00T_CKPT", raising=False)
+    assert paths.GR00T_CHECKPOINTS["atomic_seen"].verified
+    assert paths.GR00T_CHECKPOINTS["lifelong_phase1"].hf_subdir.endswith(
+        "lifelong_learning/phase1/checkpoint-100000")
+    assert paths.gr00t_ckpt("lifelong_phase1").endswith("gr00t/lifelong_phase1")
+    import pytest
+
+    with pytest.raises(KeyError, match="known"):
+        paths.gr00t_ckpt("no_such_checkpoint")
+
+
+def test_fetch_script_resolves_a_wildcard_checkpoint_folder():
+    import importlib.util
+
+    script = paths.REPO_ROOT / "scripts" / "setup" / "fetch_gr00t_checkpoint.py"
+    spec = importlib.util.spec_from_file_location("fetch_gr00t_checkpoint", script)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    files = ["gr00t_n1-5/lifelong_learning/phase2/checkpoint-50000/config.json",
+             "gr00t_n1-5/lifelong_learning/phase2/checkpoint-50000/model.safetensors",
+             "gr00t_n1-5/lifelong_learning/phase3/checkpoint-70000/config.json"]
+    assert mod.resolve_subdir(files, "gr00t_n1-5/lifelong_learning/phase2/checkpoint-*") == \
+        "gr00t_n1-5/lifelong_learning/phase2/checkpoint-50000"
