@@ -88,7 +88,11 @@ def main() -> None:
         snapshot_download(REPO_ID, local_dir=staging, allow_patterns=[f"{subdir}/*"],
                           ignore_patterns=["*optimizer.pt", "*/evals*/*"])
         shutil.rmtree(dst, ignore_errors=True)
-        shutil.copytree(os.path.join(staging, subdir), dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        # Move, not copy: staging sits on the same volume, so a copy would
+        # need the checkpoint's size twice (it hit the quota on a 70 GB
+        # Runpod network volume). A rename costs no extra space.
+        shutil.move(os.path.join(staging, subdir), dst)
         shutil.rmtree(staging, ignore_errors=True)
         print(f"[local] -> {dst}")
     print(f"[registry] expected embodiment={entry.embodiment_tag} "
