@@ -6,7 +6,9 @@ policy, driven through the project adapter.
 
 This mirrors the verified one-episode setup recorded in
 `docs/gr00t_setup_notes.md`: data config `panda_omron`, embodiment
-`new_embodiment`, denoising steps 4, action horizon 16, task horizon 750.
+`new_embodiment`, denoising steps 4, action horizon 16. The step budget is the
+task's official horizon and the whole 16-action chunk is executed, as in the
+official eval client (`vla.sim.horizons`).
 The policy drives the episode continuously (no System-2 subtask boundary);
 this script measures the checkpoint's raw atomic success rate before the
 hierarchical loop is wired on top.
@@ -36,6 +38,7 @@ import numpy as np
 
 from vla.data.jsonl_io import write_jsonl
 from vla.paths import gr00t_ckpt
+from vla.sim.horizons import OFFICIAL_ACTION_STEPS, resolve_max_steps
 from vla.sim.observations import read_task_instruction
 from vla.sim.robocasa_env import make_env, reset_env
 from vla.sim.rollout import run_rollout
@@ -54,8 +57,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--env-name", default="PickPlaceCounterToCabinet")
     parser.add_argument("--split", default="target", choices=["pretrain", "target"])
     parser.add_argument("--n-episodes", type=int, default=5)
-    parser.add_argument("--max-steps", type=int, default=750)
-    parser.add_argument("--replan-steps", type=int, default=5)
+    parser.add_argument("--max-steps", type=int, default=None,
+                        help="step budget; default is the task's official horizon")
+    parser.add_argument("--replan-steps", type=int, default=OFFICIAL_ACTION_STEPS)
     parser.add_argument("--denoising-steps", type=int, default=4)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--seed", type=int, default=0)
@@ -112,6 +116,8 @@ def run_episode(
         "instruction": instruction,
         "success": rollout.success,
         "steps": rollout.steps,
+        "step_budget": max_steps,
+        "replan_steps": replan_steps,
         "subtask_type": classify_subtask(instruction),
         "probes": probe_state(rollout.obs),
     }
@@ -132,6 +138,8 @@ def main() -> None:
         denoising_steps=args.denoising_steps,
         device=args.device,
     )
+    max_steps = resolve_max_steps(args.env_name, args.max_steps)
+    print(f"step budget {max_steps}, {args.replan_steps} actions per chunk")
     env = make_env(args.env_name, args.split, args.seed)
 
     records: List[Dict[str, Any]] = []
@@ -141,7 +149,7 @@ def main() -> None:
                 policy=policy,
                 env=env,
                 instruction_override=args.instruction,
-                max_steps=args.max_steps,
+                max_steps=max_steps,
                 replan_steps=args.replan_steps,
                 video_dir=args.video_dir,
                 episode_id=episode_id,

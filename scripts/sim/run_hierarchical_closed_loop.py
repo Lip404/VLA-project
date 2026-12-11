@@ -41,6 +41,7 @@ from PIL import Image
 from vla.data.jsonl_io import write_jsonl
 from vla.paths import gr00t_ckpt, system2_base, system2_lora
 from vla.sim.instruction_catalog import load_instruction_catalog, match_catalog_task
+from vla.sim.horizons import OFFICIAL_ACTION_STEPS, resolve_max_steps
 from vla.sim.observations import read_agentview_rgb, read_task_instruction
 from vla.sim.robocasa_env import make_env, reset_env
 from vla.sim.rollout import run_rollout
@@ -108,10 +109,10 @@ def parse_args() -> argparse.Namespace:
                         help="comma separated env seeds, default 0")
     parser.add_argument("--env-name", default="PickPlaceCounterToCabinet")
     parser.add_argument("--split", default="target")
-    parser.add_argument("--max-steps", type=int, default=750,
-                        help="full atomic task budget, same as the eval client")
-    parser.add_argument("--replan-steps", type=int, default=5,
-                        help="actions consumed per predicted chunk")
+    parser.add_argument("--max-steps", type=int, default=None,
+                        help="step budget; default is the task's official horizon")
+    parser.add_argument("--replan-steps", type=int, default=OFFICIAL_ACTION_STEPS,
+                        help="actions consumed per predicted chunk (official: 16)")
     parser.add_argument("--denoising-steps", type=int, default=4)
     parser.add_argument("--system1-device", default="cuda")
     parser.add_argument("--system2-device", default="cuda",
@@ -137,12 +138,14 @@ def main() -> None:
         device=args.system1_device,
     )
 
-    print(f"Start hierarchical closed loop over seeds {seeds} ...")
+    max_steps = resolve_max_steps(args.env_name, args.max_steps)
+    print(f"Start hierarchical closed loop over seeds {seeds} "
+          f"(budget {max_steps} steps, {args.replan_steps} actions per chunk) ...")
     records: List[Dict[str, Any]] = []
     successes = 0
     for seed in seeds:
         record = run_episode(args.env_name, args.split, seed, planner, policy, catalog,
-                             args.max_steps, args.replan_steps)
+                             max_steps, args.replan_steps)
         records.append(record)
         if record.get("episode_success"):
             successes += 1

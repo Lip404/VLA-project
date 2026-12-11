@@ -6,7 +6,9 @@ atomic-task probe, the System-1 evaluation and the experiments all call
 `run_rollout`; they differ only in the optional hooks they pass.
 
 The policy predicts a chunk of actions (16 for GR00T) and `replan_steps` of them
-are consumed before asking again, exactly like the official eval client.
+are consumed before asking again. The default consumes the whole chunk, which is
+what the official eval client does (`n_action_steps=16`, see
+`vla.sim.horizons`); smaller values are an ablation.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from typing import Any, Callable, Deque, Dict, List, Optional
 
 import numpy as np
 
+from vla.sim.horizons import OFFICIAL_ACTION_STEPS
 from vla.sim.observations import read_agentview_rgb
 from vla.sim.success import episode_success
 
@@ -50,7 +53,7 @@ def run_rollout(
     instruction: str,
     *,
     max_steps: int,
-    replan_steps: int = 5,
+    replan_steps: int = OFFICIAL_ACTION_STEPS,
     collect_frames: bool = False,
     before_step: Optional[BeforeStep] = None,
     after_step: Optional[AfterStep] = None,
@@ -63,8 +66,9 @@ def run_rollout(
         env: wrapped RoboCasa gym env, already reset; `obs` is its observation.
         policy: anything with `act(obs, instruction) -> (H, action_dim)` array.
         instruction: the sentence the policy is conditioned on.
-        max_steps: hard step budget.
-        replan_steps: actions consumed from each predicted chunk.
+        max_steps: hard step budget. Use `vla.sim.horizons.task_horizon` for
+            the official per-task value.
+        replan_steps: actions consumed from each predicted chunk (official: 16).
         collect_frames: keep the right agent-view frame of every step.
         before_step: called at the top of every step; return True to clear the
             queued actions (used by stage detectors that switch instruction).

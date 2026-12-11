@@ -41,6 +41,7 @@ from typing import Any, Dict
 from vla.data.jsonl_io import write_jsonl
 from vla.paths import gr00t_ckpt
 from vla.sim.drawer_chain import stage1_done, stage2_done, stage_sentences
+from vla.sim.horizons import OFFICIAL_ACTION_STEPS, task_horizon
 from vla.sim.observations import read_task_instruction
 from vla.sim.robocasa_env import make_env, reset_env
 from vla.sim.rollout import run_rollout
@@ -115,9 +116,11 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seeds", default="0,1,2")
     ap.add_argument("--arms", default="split,whole")
-    ap.add_argument("--stage1-steps", type=int, default=300)
-    ap.add_argument("--total-steps", type=int, default=750)
-    ap.add_argument("--replan-steps", type=int, default=5)
+    ap.add_argument("--stage1-steps", type=int, default=None,
+                    help="default: OpenDrawer's official horizon")
+    ap.add_argument("--total-steps", type=int, default=None,
+                    help="default: OpenDrawer + PickPlaceDrawerToCounter official horizons")
+    ap.add_argument("--replan-steps", type=int, default=OFFICIAL_ACTION_STEPS)
     ap.add_argument("--split", default="target")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--model-path", default=None)
@@ -130,6 +133,11 @@ def main() -> None:
         for s in seeds:
             check_scene(s, args.split)
         return
+
+    if args.stage1_steps is None:
+        args.stage1_steps = task_horizon("OpenDrawer")
+    if args.total_steps is None:
+        args.total_steps = task_horizon("OpenDrawer") + task_horizon("PickPlaceDrawerToCounter")
 
     import torch
     from vla.system1.gr00t_atomic_policy import Gr00tN15AtomicSystem1

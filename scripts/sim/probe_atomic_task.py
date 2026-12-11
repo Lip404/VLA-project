@@ -25,6 +25,7 @@ from pathlib import Path
 
 from vla.data.jsonl_io import write_jsonl
 from vla.paths import gr00t_ckpt
+from vla.sim.horizons import OFFICIAL_ACTION_STEPS, resolve_max_steps
 from vla.sim.observations import read_task_instruction
 from vla.sim.robocasa_env import make_env, reset_env
 from vla.sim.rollout import run_rollout
@@ -32,6 +33,7 @@ from vla.system1.gr00t_atomic_policy import Gr00tN15AtomicSystem1
 
 
 def run_one(args: argparse.Namespace, policy: Gr00tN15AtomicSystem1, seed: int) -> dict:
+    max_steps = resolve_max_steps(args.env, args.max_steps)
     env = make_env(args.env, args.split, seed)
     obs = reset_env(env)
 
@@ -41,12 +43,12 @@ def run_one(args: argparse.Namespace, policy: Gr00tN15AtomicSystem1, seed: int) 
     print(f"[seed {seed}] instruction={instruction!r}", flush=True)
 
     def report_halfway(step, _obs, _info) -> None:
-        if step == args.max_steps // 2:
+        if step == max_steps // 2:
             print(f"[seed {seed}] halfway, not yet solved", flush=True)
 
     rollout = run_rollout(
         env, policy, obs, instruction,
-        max_steps=args.max_steps, replan_steps=args.replan_steps,
+        max_steps=max_steps, replan_steps=args.replan_steps,
         after_step=report_halfway,
     )
     env.close()
@@ -55,6 +57,8 @@ def run_one(args: argparse.Namespace, policy: Gr00tN15AtomicSystem1, seed: int) 
         "env": args.env,
         "seed": seed,
         "instruction": instruction,
+        "step_budget": max_steps,
+        "replan_steps": args.replan_steps,
         "steps_run": rollout.steps,
         "outcome": rollout.outcome,
         "success": rollout.success,
@@ -68,9 +72,10 @@ def parse_args() -> argparse.Namespace:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--env", required=True)
     parser.add_argument("--seeds", default="0")
-    parser.add_argument("--max-steps", type=int, default=750)
+    parser.add_argument("--max-steps", type=int, default=None,
+                        help="step budget; default is the task's official horizon")
     parser.add_argument("--split", default="target")
-    parser.add_argument("--replan-steps", type=int, default=5)
+    parser.add_argument("--replan-steps", type=int, default=OFFICIAL_ACTION_STEPS)
     parser.add_argument("--device", default="cuda")
     parser.add_argument(
         "--model-path",
