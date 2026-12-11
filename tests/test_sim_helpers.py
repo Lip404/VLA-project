@@ -160,3 +160,39 @@ def test_probe_state_tolerates_missing_keys():
     assert probe_state({}) == {}
     probes = probe_state({"state.gripper_qpos": [0.0, 0.0]})
     assert probes["gripper_state"] == "closed"
+
+
+# ------------------------------------------------------------ 65-task templates
+def test_shipped_templates_cover_65_tasks_and_flag_the_18():
+    import json
+
+    from vla.paths import atomic_instruction_templates
+    from vla.sim.instruction_catalog import load_instruction_templates
+
+    templates = load_instruction_templates()
+    assert len(templates) == 65 and all(templates.values())
+    with open(atomic_instruction_templates(), encoding="utf-8") as f:
+        flagged = [t for t in json.load(f)["tasks"] if t["in_atomic_seen_18"]]
+    assert len(flagged) == 18
+
+
+def test_every_captured_sentence_matches_its_template():
+    from vla.sim.instruction_catalog import load_instruction_templates, template_regex
+
+    templates = load_instruction_templates()
+    for task, sentence in load_instruction_catalog().items():
+        assert any(template_regex(t).match(sentence) for t in templates[task]), task
+
+
+def test_fill_and_match_template():
+    from vla.sim.instruction_catalog import (
+        fill_template, match_template_task, template_placeholders)
+
+    tpl = "Pick the {obj_lang} from the drawer and place it on the counter."
+    assert template_placeholders(tpl) == ["obj_lang"]
+    sentence = fill_template(tpl, {"obj_lang": "straw"})
+    assert sentence == "Pick the straw from the drawer and place it on the counter."
+    assert match_template_task(sentence, {"PickPlaceDrawerToCounter": [tpl]}) == \
+        "PickPlaceDrawerToCounter"
+    with pytest.raises(KeyError, match="obj_lang"):
+        fill_template(tpl, {})

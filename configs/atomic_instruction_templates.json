@@ -1,0 +1,830 @@
+{
+  "schema_version": 1,
+  "description": "Official instruction template of each RoboCasa atomic task, extracted statically from the robocasa source by scripts/sim/extract_atomic_instruction_templates.py. Placeholders keep the f-string expression, e.g. {obj_lang}. Several templates for one task mean the env picks one per episode (e.g. by door side).",
+  "n_tasks": 65,
+  "tasks": [
+    {
+      "task_name": "AdjustToasterOvenTemperature",
+      "templates": [
+        "{direction.capitalize()} the toaster oven temperature."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_toaster_oven.py",
+      "class_chain": [
+        "AdjustToasterOvenTemperature"
+      ]
+    },
+    {
+      "task_name": "AdjustWaterTemperature",
+      "templates": [
+        "The water running in the sink is {self.initial_temp_state}. Adjust the faucet handle to run the water {self.target_temp_state}. Make sure to keep the water on."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/composite/washing_dishes/change_water_temp.py",
+      "class_chain": [
+        "AdjustWaterTemperature"
+      ]
+    },
+    {
+      "task_name": "CloseBlenderLid",
+      "templates": [
+        "Close the lid blender by securely placing the lid on top."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 900,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_blender.py",
+      "class_chain": [
+        "CloseBlenderLid"
+      ]
+    },
+    {
+      "task_name": "CloseCabinet",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "CloseCabinet",
+        "CloseDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "CloseDishwasher",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "CloseDishwasher",
+        "CloseDropDownDoor",
+        "ManipulateLowerDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "CloseDrawer",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.drawer_side} drawer."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_drawer.py",
+      "class_chain": [
+        "CloseDrawer",
+        "ManipulateDrawer"
+      ]
+    },
+    {
+      "task_name": "CloseElectricKettleLid",
+      "templates": [
+        "Close the lid of the electric kettle."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_electric_kettle.py",
+      "class_chain": [
+        "CloseElectricKettleLid"
+      ]
+    },
+    {
+      "task_name": "CloseFridge",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 900,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "CloseFridge",
+        "CloseDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "CloseFridgeDrawer",
+      "templates": [
+        "Fully close the fridge drawer."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_drawer.py",
+      "class_chain": [
+        "CloseFridgeDrawer"
+      ]
+    },
+    {
+      "task_name": "CloseMicrowave",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "CloseMicrowave",
+        "CloseDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "CloseOven",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "CloseOven",
+        "CloseDropDownDoor",
+        "ManipulateLowerDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "CloseStandMixerHead",
+      "templates": [
+        "Close the stand mixer head."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_stand_mixer.py",
+      "class_chain": [
+        "CloseStandMixerHead"
+      ]
+    },
+    {
+      "task_name": "CloseToasterOvenDoor",
+      "templates": [
+        "Close the toaster oven door."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "CloseToasterOvenDoor"
+      ]
+    },
+    {
+      "task_name": "CoffeeServeMug",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it under the coffee machine dispenser.",
+        "Pick the {obj_lang} from under the coffee machine dispenser and place it on the counter."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_coffee.py",
+      "class_chain": [
+        "CoffeeServeMug",
+        "PickPlaceCoffee"
+      ]
+    },
+    {
+      "task_name": "CoffeeSetupMug",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it under the coffee machine dispenser.",
+        "Pick the {obj_lang} from under the coffee machine dispenser and place it on the counter."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_coffee.py",
+      "class_chain": [
+        "CoffeeSetupMug",
+        "PickPlaceCoffee"
+      ]
+    },
+    {
+      "task_name": "NavigateKitchen",
+      "templates": [
+        "Navigate to the {self.target_fixture.nat_lang}."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_navigate.py",
+      "class_chain": [
+        "NavigateKitchen"
+      ]
+    },
+    {
+      "task_name": "OpenBlenderLid",
+      "templates": [
+        "Open the blender by taking off the lid and placing it on the counter."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_blender.py",
+      "class_chain": [
+        "OpenBlenderLid"
+      ]
+    },
+    {
+      "task_name": "OpenCabinet",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 1050,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "OpenCabinet",
+        "OpenDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "OpenDishwasher",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "OpenDishwasher",
+        "OpenDropDownDoor",
+        "ManipulateLowerDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "OpenDrawer",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.drawer_side} drawer."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_drawer.py",
+      "class_chain": [
+        "OpenDrawer",
+        "ManipulateDrawer"
+      ]
+    },
+    {
+      "task_name": "OpenElectricKettleLid",
+      "templates": [
+        "Press the button to open the lid of the electric kettle."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_electric_kettle.py",
+      "class_chain": [
+        "OpenElectricKettleLid"
+      ]
+    },
+    {
+      "task_name": "OpenFridge",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 900,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "OpenFridge",
+        "OpenDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "OpenFridgeDrawer",
+      "templates": [
+        "Fully open the fridge drawer."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_drawer.py",
+      "class_chain": [
+        "OpenFridgeDrawer"
+      ]
+    },
+    {
+      "task_name": "OpenMicrowave",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "OpenMicrowave",
+        "OpenDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "OpenOven",
+      "templates": [
+        "{self.behavior.capitalize()} the {self.fxtr.nat_lang} {door_name}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "OpenOven",
+        "OpenDropDownDoor",
+        "ManipulateLowerDoor",
+        "ManipulateDoor"
+      ]
+    },
+    {
+      "task_name": "OpenStandMixerHead",
+      "templates": [
+        "Open the stand mixer head."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_stand_mixer.py",
+      "class_chain": [
+        "OpenStandMixerHead"
+      ]
+    },
+    {
+      "task_name": "OpenToasterOvenDoor",
+      "templates": [
+        "Open the toaster oven door."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_doors.py",
+      "class_chain": [
+        "OpenToasterOvenDoor"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCabinetToCounter",
+      "templates": [
+        "Pick the {obj_lang} from the cabinet and place it on the counter."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCabinetToCounter"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToBlender",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it in the blender."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToBlender"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToCabinet",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it in the cabinet."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToCabinet"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToDrawer",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it in the drawer."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToDrawer"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToMicrowave",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it in the microwave."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 1050,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToMicrowave"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToOven",
+      "templates": [
+        "Place the {obj_lang} on the {rack_pos} rack of the oven.",
+        "Place the {obj_lang} on the rack of the oven."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToOven"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToSink",
+      "templates": [
+        "Pick the {obj_lang} from the counter and place it in the sink."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToSink"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToStandMixer",
+      "templates": [
+        "Place the {obj_lang} in the stand mixer bowl."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToStandMixer"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToStove",
+      "templates": [
+        "Pick the {obj_lang} from the plate and place it in the {cont_lang}."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToStove"
+      ]
+    },
+    {
+      "task_name": "PickPlaceCounterToToasterOven",
+      "templates": [
+        "Place the {obj_lang} on the {rack_pos} {receptacle_type} of the toaster oven.",
+        "Place the {obj_lang} on the {receptacle_type} of the toaster oven."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceCounterToToasterOven"
+      ]
+    },
+    {
+      "task_name": "PickPlaceDrawerToCounter",
+      "templates": [
+        "Pick the {obj_lang} from the drawer and place it on the counter."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceDrawerToCounter"
+      ]
+    },
+    {
+      "task_name": "PickPlaceFridgeDrawerToShelf",
+      "templates": [
+        "Pick the {obj_lang} from the fridge drawer and place it on a fridge shelf."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceFridgeDrawerToShelf"
+      ]
+    },
+    {
+      "task_name": "PickPlaceFridgeShelfToDrawer",
+      "templates": [
+        "Pick the {obj_lang} from the fridge shelf and place it in the fridge drawer."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceFridgeShelfToDrawer"
+      ]
+    },
+    {
+      "task_name": "PickPlaceMicrowaveToCounter",
+      "templates": [
+        "Pick the {obj_lang} from the microwave and place it on {cont_lang} located on the counter."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceMicrowaveToCounter"
+      ]
+    },
+    {
+      "task_name": "PickPlaceSinkToCounter",
+      "templates": [
+        "Pick the {obj_lang} from the sink and place it on the {cont_lang} located on the counter."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 900,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceSinkToCounter"
+      ]
+    },
+    {
+      "task_name": "PickPlaceStoveToCounter",
+      "templates": [
+        "Pick the {obj_lang} from the {obj_cont_lang} and place it {preposition} the {cont_lang}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceStoveToCounter"
+      ]
+    },
+    {
+      "task_name": "PickPlaceToasterOvenToCounter",
+      "templates": [
+        "Pick the {obj_lang} from the {rack_pos} {receptacle_type} and place it on the plate on the counter.",
+        "Pick the {obj_lang} from the {receptacle_type} and place it on the plate on the counter."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceToasterOvenToCounter"
+      ]
+    },
+    {
+      "task_name": "PickPlaceToasterToCounter",
+      "templates": [
+        "Place the toasted item on a plate."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PickPlaceToasterToCounter"
+      ]
+    },
+    {
+      "task_name": "PreheatOven",
+      "templates": [
+        "Preheat the oven by turning the temperature knob."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_oven.py",
+      "class_chain": [
+        "PreheatOven"
+      ]
+    },
+    {
+      "task_name": "SlideDishwasherRack",
+      "templates": [
+        "Fully slide the top dishwasher rack {direction}."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_drawer.py",
+      "class_chain": [
+        "SlideDishwasherRack"
+      ]
+    },
+    {
+      "task_name": "SlideOvenRack",
+      "templates": [
+        "Fully slide the {rack_pos} oven rack {direction}.",
+        "Fully slide the oven rack {direction}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_oven.py",
+      "class_chain": [
+        "SlideOvenRack"
+      ]
+    },
+    {
+      "task_name": "SlideToasterOvenRack",
+      "templates": [
+        "Fully slide the toaster oven {rack_pos} {receptacle_type} {direction}.",
+        "Fully slide the toaster oven {receptacle_type} {direction}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_toaster_oven.py",
+      "class_chain": [
+        "SlideToasterOvenRack"
+      ]
+    },
+    {
+      "task_name": "StartCoffeeMachine",
+      "templates": [
+        "Press the button on the coffee machine to serve coffee."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_coffee.py",
+      "class_chain": [
+        "StartCoffeeMachine"
+      ]
+    },
+    {
+      "task_name": "TurnOffMicrowave",
+      "templates": [
+        "Press the start button on the microwave.",
+        "Press the stop button on the microwave."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_microwave.py",
+      "class_chain": [
+        "TurnOffMicrowave",
+        "MicrowavePressButton"
+      ]
+    },
+    {
+      "task_name": "TurnOffSinkFaucet",
+      "templates": [
+        "{self.behavior.replace('_', ' ').capitalize()} the sink faucet."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_sink.py",
+      "class_chain": [
+        "TurnOffSinkFaucet",
+        "ManipulateSinkFaucet"
+      ]
+    },
+    {
+      "task_name": "TurnOffStove",
+      "templates": [
+        "{self.behavior.replace('_', ' ').capitalize()} the {self.knob.replace('_', ' ')} burner of the stove."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_stove.py",
+      "class_chain": [
+        "TurnOffStove",
+        "ManipulateStoveKnob"
+      ]
+    },
+    {
+      "task_name": "TurnOnBlender",
+      "templates": [
+        "Turn on the blender by pressing the power button."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_blender.py",
+      "class_chain": [
+        "TurnOnBlender"
+      ]
+    },
+    {
+      "task_name": "TurnOnElectricKettle",
+      "templates": [
+        "Press down the lever to turn on the electric kettle."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_electric_kettle.py",
+      "class_chain": [
+        "TurnOnElectricKettle"
+      ]
+    },
+    {
+      "task_name": "TurnOnMicrowave",
+      "templates": [
+        "Press the start button on the microwave.",
+        "Press the stop button on the microwave."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_microwave.py",
+      "class_chain": [
+        "TurnOnMicrowave",
+        "MicrowavePressButton"
+      ]
+    },
+    {
+      "task_name": "TurnOnSinkFaucet",
+      "templates": [
+        "{self.behavior.replace('_', ' ').capitalize()} the sink faucet."
+      ],
+      "in_atomic_seen_18": true,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_sink.py",
+      "class_chain": [
+        "TurnOnSinkFaucet",
+        "ManipulateSinkFaucet"
+      ]
+    },
+    {
+      "task_name": "TurnOnStove",
+      "templates": [
+        "{self.behavior.replace('_', ' ').capitalize()} the {self.knob.replace('_', ' ')} burner of the stove."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_stove.py",
+      "class_chain": [
+        "TurnOnStove",
+        "ManipulateStoveKnob"
+      ]
+    },
+    {
+      "task_name": "TurnOnToaster",
+      "templates": [
+        "Push down the lever of the toaster to turn it on."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_toaster.py",
+      "class_chain": [
+        "TurnOnToaster"
+      ]
+    },
+    {
+      "task_name": "TurnOnToasterOven",
+      "templates": [
+        "Turn on the toaster oven by setting the timer."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 450,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_toaster_oven.py",
+      "class_chain": [
+        "TurnOnToasterOven"
+      ]
+    },
+    {
+      "task_name": "TurnSinkSpout",
+      "templates": [
+        "Turn the sink spout to the {self.behavior}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 300,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_sink.py",
+      "class_chain": [
+        "TurnSinkSpout"
+      ]
+    },
+    {
+      "task_name": "MakeIcedCoffee",
+      "templates": [
+        "Pick up an ice cube and place it in the glass of coffee."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "MakeIcedCoffee"
+      ]
+    },
+    {
+      "task_name": "CheesyBread",
+      "templates": [
+        "Pick up the wedge of cheese and place it on the slice of bread to prepare a simple cheese on bread dish."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "CheesyBread"
+      ]
+    },
+    {
+      "task_name": "LowerHeat",
+      "templates": [
+        "Lower the heat of the kettle."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 750,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_stove.py",
+      "class_chain": [
+        "LowerHeat"
+      ]
+    },
+    {
+      "task_name": "PackDessert",
+      "templates": [
+        "Add the {sweets_lang} to the tupperware that contains the {cooked_lang}."
+      ],
+      "in_atomic_seen_18": false,
+      "official_horizon": 600,
+      "defined_in": "robocasa/environments/kitchen/atomic/kitchen_pick_place.py",
+      "class_chain": [
+        "PackDessert"
+      ]
+    }
+  ]
+}
