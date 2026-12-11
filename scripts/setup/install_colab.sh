@@ -153,6 +153,20 @@ if [ "${SKIP_SIM:-0}" != "1" ]; then
   log "robocasa 1.0.1 (editable, pinned tree)"
   [ -d "$ROBOCASA_SRC" ] || die "robocasa source not found at $ROBOCASA_SRC — unpack gr00t_stack.tar.gz first"
   $PIP install -q -e "$ROBOCASA_SRC" --no-deps
+  # robocasa source fixes taken from upstream after the pinned tree was packed.
+  # Same idempotent idiom as the gr00t patches: apply, or report already applied.
+  for p in "$PATCH_DIR"/robocasa-fixes/*.patch; do
+    [ -f "$p" ] || continue
+    name=$(basename "$p")
+    if patch -p1 -d "$ROBOCASA_SRC" --dry-run -s < "$p" >/dev/null 2>&1; then
+      patch -p1 -d "$ROBOCASA_SRC" -s < "$p"
+      echo "applied  $name"
+    elif patch -p1 -d "$ROBOCASA_SRC" --dry-run -R -s < "$p" >/dev/null 2>&1; then
+      echo "already  $name"
+    else
+      echo "[fail] cannot apply $name — the robocasa tree differs from the expected one"
+    fi
+  done
   # Deliberately not `pip install -r requirements.txt`: that file is just
   # `-e .`, which re-resolves setup.py's install_requires and would silently
   # downgrade tianshou to 0.4.10 and repin gymnasium. The source machine ran

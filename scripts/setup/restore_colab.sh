@@ -193,6 +193,21 @@ grep -c "flash_attn_unpadded_qkvpacked_func = None" \
   "$GR00T_SRC/gr00t/model/backbone/eagle2_hg_model/radio_model.py" \
   | xargs -I{} echo "radio_model.py patch marker: {} (expect 1)"
 
+# robocasa source fixes taken from upstream after the pinned tree was packed.
+# Same idempotent idiom as the gr00t patches: apply, or report already applied.
+for p in "$PATCH_DIR"/robocasa-fixes/*.patch; do
+  [ -f "$p" ] || continue
+  name=$(basename "$p")
+  if patch -p1 -d "$WORK/gr00t_stack/robocasa" --dry-run -s < "$p" >/dev/null 2>&1; then
+    patch -p1 -d "$WORK/gr00t_stack/robocasa" -s < "$p"
+    echo "applied  $name"
+  elif patch -p1 -d "$WORK/gr00t_stack/robocasa" --dry-run -R -s < "$p" >/dev/null 2>&1; then
+    echo "already  $name"
+  else
+    echo "[fail] cannot apply $name — the robocasa tree differs from the expected one"
+  fi
+done
+
 log "8/8 smoke test"
 export MUJOCO_GL=egl
 (cd "$PROJECT_ROOT" && PYTHONPATH="$PROJECT_ROOT" "$PY" scripts/sim/check_render.py --output-dir outputs/render_check) 2>&1 | tail -6
